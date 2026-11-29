@@ -6,7 +6,11 @@ import pathlib, re
 here = pathlib.Path(__file__).resolve().parent
 src = (here.parent / "할일판" / "할일판앱.html").read_text(encoding="utf-8")
 
+import hashlib
+# 화면 버전: 내용이 바뀌면 값이 바뀜 → shim.js가 앱을 다시 볼 때 비교해서 새 화면으로 다시 엶 (2026-11-29)
+build = hashlib.sha1(src.encode("utf-8")).hexdigest()[:12]
 head_add = (
+    f'<meta name="build" content="{build}">\n'
     '<link rel="manifest" href="/manifest.webmanifest">\n'
     '<meta name="theme-color" content="#fdf6e3">\n'
     '<link rel="icon" href="/icon-192.png">\n'

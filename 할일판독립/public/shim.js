@@ -44,5 +44,21 @@
 
   window.claude = { use: async (name) => (name === "db" ? db : name === "mcp" ? mcp : null) };
 
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+
+  // 새 버전 확인 (2026-11-29): 설치한 앱은 껐다 켜도 뒤에 살아 있어서 예전 화면이 남음 →
+  // 앱을 다시 볼 때마다 서버의 화면 버전(build)을 확인하고, 바뀌었으면 새 화면으로 다시 엶
+  const myBuild = document.querySelector('meta[name="build"]')?.content;
+  let lastCheck = Date.now();
+  async function checkUpdate() {
+    if (!myBuild || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    try {
+      const html = await (await fetch("/", { cache: "no-store", credentials: "same-origin" })).text();
+      const b = (html.match(/<meta name="build" content="([^"]+)"/) || [])[1];
+      if (b && b !== myBuild) location.reload();
+    } catch {}
+    try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 })();
