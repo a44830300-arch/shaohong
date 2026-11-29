@@ -20,7 +20,8 @@
 
   const db = {
     doc(path) {
-      const name = String(path).replace(/^board\//, "");
+      // board/period → period, memo/weekly → memo-weekly (빨간 메모 저장 칸, 2026-11-29)
+      const name = String(path).replace(/^board\//, "").replace(/\//g, "-");
       return {
         async set(data) {
           const r = await post("/api/db?name=" + encodeURIComponent(name), { data });

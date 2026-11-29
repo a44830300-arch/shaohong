@@ -11,6 +11,7 @@ css2 = re.sub(r"(?m)^body \{", ":host {", css2)
 css2 = "*, *::before, *::after { box-sizing: border-box; }\n:host { display: block; min-height: 100vh; }\n[hidden] { display: none !important; }\n" + css2
 html2 = re.search(r"</style>(.*?)<script>", p2, re.S).group(1).strip()
 js2 = re.search(r"<script>(.*?)</script>", p2, re.S).group(1)
+js2 = re.sub(r"(?m)^const ROOT = document;.*\n", "", js2, count=1)  # 따로 열 때만 쓰는 줄은 뺌 (앱에서는 그림자 화면 ROOT)
 js2 = js2.replace("document.getElementById(", "ROOT.getElementById(").replace("document.querySelector", "ROOT.querySelector")
 fonts = "https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap"
 

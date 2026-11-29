@@ -694,6 +694,42 @@ const HOST = document.getElementById("schedule-app");
 const ROOT = HOST.attachShadow({ mode: "open" });
 ROOT.innerHTML = "<style>*, *::before, *::after { box-sizing: border-box; }\n:host { display: block; min-height: 100vh; }\n[hidden] { display: none !important; }\n\n/* \ud560\uc77c\ud310 2 \u2014 \ub178\ud2b8 \uc62e\uaca8\uc801\uae30 \ubaa8\ub4dc (2026-11-21 \uc694\uccad, \uae30\uc874 \ud560 \uc77c\ud310\uacfc \ub530\ub85c)\n   \uac15\uc815\uc900\ube44\uc900 \ub178\ud2b8 \ud55c \uc7a5 = 3\uc77c. \ub0a0\uc9dc \u2192 10\ubd84 \ub208\uae08 \u2192 7~24\uc2dc \uce78(\ud615\uad11\ud39c: \ub178\ub791 = \uc218\uc5c5\u00b7\uad50\uc721, \uc8fc\ud669 = \uc57d\uc18d, \ud30c\ub791 = \uacf5\ubd80, \ud68c\uc0c9 = \uc810\uc2ec\u00b7\uc800\ub141) \u2192 \ube68\uac04 \uba54\ubaa8(\u2605 \uc624\ub298 \ud560 \uc77c \u00b7 \ub2e4\uc74c\ub0a0 \uc900\ube44) */\n:host {\n  --paper: #fbfbf7;\n  --grid: #d9e1e6;\n  --grid-strong: #b9c6ce;\n  --ink: #232323;\n  --muted: #7a8288;\n  --red: #c8321f;\n  --hl-yellow: rgba(255, 214, 10, .62);\n  --hl-blue: rgba(120, 196, 232, .55);\n  --hl-red: rgba(255, 99, 99, .5);\n  --hl-orange: rgba(255, 150, 40, .55);\n  --hl-gray: rgba(150, 150, 150, .32);\n  --chip: #ffffff;\n  --done: #a3a9ad;\n  --hand: \"Gaegu\", \"Nanum Pen Script\", \"IBM Plex Sans KR\", \"Malgun Gothic\", sans-serif;\n  --body: \"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", system-ui, sans-serif;\n  --num: \"IBM Plex Mono\", ui-monospace, Menlo, monospace;\n}\n@media (prefers-color-scheme: dark) { :host {\n  --paper: #1b1e20; --grid: #2b3236; --grid-strong: #3d474d; --ink: #ecebe6; --muted: #98a0a5; --red: #ff7a68;\n  --hl-yellow: rgba(255, 205, 40, .38); --hl-blue: rgba(110, 190, 230, .35); --hl-red: rgba(255, 100, 100, .38); --hl-orange: rgba(255, 150, 50, .4); --hl-gray: rgba(170, 170, 170, .26); --chip: #24292c; --done: #646b70; color-scheme: dark } }\n:host([data-theme=\"dark\"]) {\n  --paper: #1b1e20; --grid: #2b3236; --grid-strong: #3d474d; --ink: #ecebe6; --muted: #98a0a5; --red: #ff7a68;\n  --hl-yellow: rgba(255, 205, 40, .38); --hl-blue: rgba(110, 190, 230, .35); --hl-red: rgba(255, 100, 100, .38); --hl-orange: rgba(255, 150, 50, .4); --hl-gray: rgba(170, 170, 170, .26); --chip: #24292c; --done: #646b70; color-scheme: dark }\n\n:host { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.4; }\n.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 48px; display: grid; gap: 14px; }\n\n/* \uc704 \ub9c9\ub300: \uc81c\ubaa9 \u00b7 \ub0a0\uc9dc \ub118\uae30\uae30 \u00b7 \uc0c8\ub85c\uace0\uce68 */\n.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\nh1 { margin: 0; font-family: var(--hand); font-size: 30px; font-weight: 700; line-height: 1; }\nh1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }\n.nav { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }\n.btn { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 6px 11px; cursor: pointer; }\n.btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }\n.status { font-size: 12px; color: var(--muted); }\n.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }\n.legend i { display: inline-block; width: 22px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }\n.legend .y { background: var(--hl-yellow); } .legend .b { background: var(--hl-blue); } .legend .p { background: var(--hl-orange); } .legend .g { background: var(--hl-gray); }\n.legend .r { color: var(--red); font-weight: 600; }\n.banner { border: 1px solid var(--red); color: var(--red); border-radius: 8px; padding: 8px 12px; font-size: 13px; }\n\n/* \ub178\ud2b8 \ud55c \uc7a5: 3\uc77c \ub098\ub780\ud788 (\ud734\ub300\ud3f0\uc740 \uc704\uc544\ub798\ub85c) */\n.day { overflow: clip; overflow-clip-margin: 40px; }\n.page { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 46px; }\n.day { padding-right: 0; }\n@media (max-width: 900px) { .day { padding-right: 40px; } }\n.day { min-width: 0; }\n.dh { font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1.1; padding: 0 0 2px 46px; display: flex; align-items: baseline; gap: 8px; }\n.dh .today { font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--red); border: 1px solid var(--red); border-radius: 999px; padding: 0 7px; }\n.dh.sun { color: var(--red); }\n.scale { display: grid; grid-template-columns: 46px repeat(6, minmax(0, 1fr)); font-family: var(--num); font-size: 10px; color: var(--muted); }\n.scale span { text-align: right; padding-right: 2px; }\n\n.grid { position: relative; }\n.hr { display: grid; grid-template-columns: 46px 1fr; height: 30px; }\n.hr .lab { font-family: var(--hand); font-size: 18px; font-weight: 700; line-height: 30px; text-align: right; padding-right: 6px; }\n.trk { position: relative; border-top: 1px solid var(--grid); border-right: 1px solid var(--grid);\n  background-image: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px calc(100% / 6)); }\n.hr:last-child .trk { border-bottom: 1px solid var(--grid); }\n/* \ud615\uad11\ud39c: \uce78\ub9c8\ub2e4 \ub530\ub85c \uce60\ud55c \uac83\ucc98\ub7fc \uc0b4\uc9dd \ube44\ub6a4\uac8c */\n.hl { position: absolute; top: 5px; bottom: 5px; border-radius: 3px 6px 4px 7px; transform: skewX(-6deg); }\n/* \ub178\ub791 = \uc218\uc5c5\u00b7\uad50\uc721, \uc8fc\ud669 = \uc57d\uc18d, \ud30c\ub791 = \uacf5\ubd80 \uc2dc\uac04(\uc804\uacf5\u00b7\uc0e4\uc624\ud64d\uc288\u00b7\uacf5\ubb34\uc6d0 \ub4f1), \ud68c\uc0c9 = \uc810\uc2ec\u00b7\uc800\ub141 (2026-11-27 \uc694\uccad) */\n.hl.class { background: var(--hl-yellow); }\n.hl.appt { background: var(--hl-orange); } /* \uc57d\uc18d = \uc8fc\ud669 \ud615\uad11\ud39c (2026-11-27 \ubc14\uafc8, \uc804\uc5d0\ub294 \ube68\uac15) */\n.hl.review { background: var(--hl-blue); }\n.hl.meal { background: var(--hl-gray); } /* \uc810\uc2ec\u00b7\uc800\ub141 = \ud68c\uc0c9 \ud615\uad11\ud39c (2026-11-27) */\n.hl { cursor: pointer; overflow: hidden; }\n.hl span { position: absolute; top: 0; bottom: 0; left: 3px; display: flex; align-items: baseline; gap: 4px; font-family: var(--hand); font-size: 15px; font-weight: 700; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: visible; transform: skewX(6deg); z-index: 2; pointer-events: none; }\n.hl span b { font-weight: 700; }\n.hl span i { font-style: normal; pointer-events: auto; cursor: pointer; }\n.hl span i::before { content: \"\u25a1\"; font-size: .8em; margin-right: 1px; }\n.hl span i.copied { color: var(--done); text-decoration: line-through; }\n.hl span.items { gap: 3px; font-size: 11.5px; }\n.hl span.tight { font-size: 12px; gap: 3px; }\n.hl span.items.tight { font-size: 10.5px; gap: 2px; }\n.hl span.tight small { font-size: 8.5px; }\n.hl span.items small { font-size: 9px; }\n.it.arrow::before { display: none; }\n.hl span small { font-family: var(--num); font-size: 10px; font-weight: 500; color: var(--muted); flex: none; }\n.hl.copied { opacity: .35; }\n.hl.copied span { text-decoration: line-through; }\n.hl.done span { color: var(--done); }\n/* \uac80\uc740 \uae00\uc528 \uc77c\uc815: \uc2dc\uc791 \uc790\ub9ac\uc5d0 \uc810, \uae00\uc528 \uc544\ub798\ub85c \uc904\uc744 \uce78 \ub05d\uae4c\uc9c0 */\n.tx { position: absolute; bottom: 3px; right: 0; display: flex; align-items: flex-end; gap: 10px; font-family: var(--hand); font-size: 17px; font-weight: 700; line-height: 1; padding-bottom: 2px; white-space: nowrap; overflow: hidden; z-index: 2; }\n.it { display: inline-flex; align-items: flex-end; gap: 3px; cursor: pointer; background: var(--paper); padding: 0 2px; border-radius: 3px; }\n.it::before { content: \"\"; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-bottom: 1px; flex: none; }\n.it.red { color: var(--red); }\n.it .imp { color: var(--red); }\n.it.copied, .todo.copied { color: var(--done); text-decoration: line-through; }\n.it.done { color: var(--done); }\n.tx.memo { border-bottom: 0; }\n.tx.dense { flex-wrap: wrap; justify-content: flex-start; gap: 1px 7px; font-size: 13px; white-space: normal; }\n.tx.dense .it { white-space: nowrap; }\n.tx.memo .it::before { display: none; }\n/* \uc808\ub300 \ud3f0X: \ube68\uac04 \uaebe\uc1e0 */\n.brk { position: absolute; left: 18px; width: 6px; border: 2px solid var(--red); border-right: 0; border-radius: 3px 0 0 3px; z-index: 3; pointer-events: none; }\n.brk b { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; font-family: var(--hand); font-size: 13px; font-weight: 700; color: var(--red); white-space: nowrap; letter-spacing: -1px; }\n/* \uae08\uc694\uc77c \uc800\ub141 \u2192 \ud1a0\uc694\uc77c: \uc624\ub978\ucabd \ub465\uadfc \uad04\ud638 */\n.rbrk { position: absolute; right: -14px; width: 12px; border: 1.5px solid var(--ink); border-left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0; z-index: 3; pointer-events: none; }\n.rbrk b { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-family: var(--hand); font-size: 15px; font-weight: 700; white-space: nowrap; }\n/* \u25a1 \ubc11\uc5d0 [ \ub85c \ubb36\uc740 \uc791\uc740 \ubaa9\ub85d (\uac00\ubc29, \ub3c4\uc2dc\ub77d \ub4f1) */\n.sub { margin: 2px 0 2px 6px; padding-left: 10px; border-left: 2px solid var(--red); font-size: 16px; line-height: 1.25; }\n.dday { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }\n.dday .dl { font-family: var(--hand); font-size: 18px; font-weight: 700; color: var(--red); margin-right: 2px; }\n.dchip { display: inline-flex; align-items: baseline; gap: 6px; border: 1.5px solid var(--red); border-radius: 999px; padding: 2px 10px; font-size: 13px; background: var(--chip); }\n.dchip b { font-family: var(--num); font-size: 13px; color: var(--red); }\n.dchip.soon { background: var(--red); color: var(--paper); } .dchip.soon b { color: var(--paper); }\n.dchip small { color: var(--muted); font-size: 11px; } .dchip.soon small { color: var(--paper); opacity: .85; }\n.dh .dmark { font-family: var(--body); font-size: 11px; font-weight: 700; color: var(--paper); background: var(--red); border-radius: 4px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }\n.week .dh .dmark { font-size: 9.5px; padding: 0 4px; }\n.nowl { position: absolute; left: 46px; right: 0; height: 0; border-top: 2px dashed var(--red); z-index: 4; pointer-events: none; opacity: .7; }\n\n/* \ube68\uac04 \uba54\ubaa8 */\n.memo-box { margin-top: 12px; color: var(--red); font-family: var(--hand); font-size: 18px; font-weight: 700; line-height: 1.3; display: grid; gap: 6px; }\n.memo-box h3 { margin: 0; font-size: 19px; }\n.memo-box ul { margin: 0; padding: 0 0 0 18px; list-style: none; display: grid; gap: 2px; }\n.todo { cursor: pointer; }\n.todo::before { content: \"\u25a1 \"; margin-left: -16px; }\n.todo .why { font-family: var(--body); font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 4px; }\n.star::before { content: \"\u2605 \"; }\n.memo-box .ink { color: var(--ink); }\n.empty { color: var(--muted); font-family: var(--body); font-size: 12px; font-weight: 400; }\n\n@media (hover: hover) { .btn:hover { border-color: var(--red); } .it:hover, .todo:hover { opacity: .7; } }\n@media (max-width: 900px) { .page { grid-template-columns: minmax(0, 1fr); gap: 30px; } .nav { margin-left: 0; } }\n\n/* \uc77c\uc8fc\uc77c \ubcf4\uae30 (2026-11-21 \uc694\uccad): \uc6d4~\uc77c 7\uc77c\uc744 \ud55c \ud654\uba74\uc5d0. \uc881\uc740 \ud654\uba74\uc740 \ud45c \uc548\uc5d0\uc11c\ub9cc \uc606\uc73c\ub85c \ubc00\uae30 */\n.wrap.wk { max-width: none; }\n.page.week { grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 20px; overflow-x: auto; padding-bottom: 6px; }\n.page.week .day { padding-right: 0; }\n.week .dh { font-size: 19px; padding-left: 22px; }\n.week .scale { grid-template-columns: 22px repeat(6, minmax(0, 1fr)); font-size: 8px; }\n.week .hr { grid-template-columns: 22px 1fr; height: 26px; }\n.week .hr .lab { font-size: 13px; line-height: 26px; padding-right: 3px; }\n.week .hl { top: 3px; bottom: 3px; }\n.week .hl span { font-size: 12px; line-height: 20px; gap: 3px; }\n.week .hl span.tight { font-size: 10px; gap: 2px; }\n.week .hl span small, .week .hl span.items small { font-size: 8px; }\n.week .hl span.tight small { font-size: 7px; }\n.week .hl span.items { font-size: 9.5px; gap: 2px; }\n.week .hl span.items.tight { font-size: 8.5px; }\n.week .tx { font-size: 12px; bottom: 2px; }\n.week .tx.dense { font-size: 10px; }\n.week .it::before { width: 4px; height: 4px; }\n.week .brk { left: 2px; width: 4px; }\n.week .brk b { font-size: 10px; right: 6px; }\n.week .rbrk { right: -12px; width: 9px; }\n.week .rbrk b { font-size: 11px; left: 10px; }\n.week .nowl { left: 22px; }\n.week .memo-box { font-size: 13px; gap: 3px; margin-top: 8px; }\n.week .memo-box h3 { font-size: 14px; }\n.week .memo-box ul { padding-left: 13px; }\n.week .todo::before { margin-left: -12px; }\n.week .sub { font-size: 12px; padding-left: 7px; margin-left: 3px; }\n\n/* \ubcf4\uae30 \uace0\ub974\uae30: \uc6d4 \u00b7 \uc8fc \u00b7 3\uc77c (2026-11-29) */\n.seg { display: inline-flex; border: 1px solid var(--grid-strong); border-radius: 8px; overflow: hidden; }\n.seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: var(--chip); color: var(--muted); padding: 6px 11px; cursor: pointer; }\n.seg button + button { border-left: 1px solid var(--grid-strong); }\n.seg button[aria-pressed=\"true\"] { background: var(--ink); color: var(--paper); }\n.seg button:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }\n\n/* \uc6d4\ub2ec\ub825 (2026-11-29 \uc694\uccad): \uc911\uc694\ud55c \uc77c\uc815(\uc2dc\ud5d8\u00b7\ubc1c\ud45c\u00b7\uacfc\uc81c\u00b7\ud1a0\ub9c8\ud1a0\uc0c9) + \uac1c\uc778 \uc57d\uc18d\ub9cc, \ud558\ub8e8\uc5d0 2\uac1c\uae4c\uc9c0 + \ub098\uba38\uc9c0\ub294 +N */\n.wrap.mo { max-width: 1180px; }\n.page.month { display: block; }\n.mtitle { font-family: var(--hand); font-size: 28px; font-weight: 700; margin: 0 0 6px; }\n.mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--grid-strong); border-left: 1px solid var(--grid); }\n.mwd { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; padding: 4px 0; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid-strong); }\n.mwd.sun { color: var(--red); }\n.mcell { min-height: 96px; min-width: 0; padding: 3px 4px 5px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); display: flex; flex-direction: column; gap: 3px; cursor: pointer; background: transparent; }\n.mcell.out { opacity: .38; }\n.mcell.sel { box-shadow: inset 0 0 0 2px var(--red); }\n.mnum { font-family: var(--hand); font-size: 19px; font-weight: 700; line-height: 1; display: flex; align-items: center; gap: 4px; }\n.mcell.sun .mnum { color: var(--red); }\n.mcell.today .mnum b { background: var(--red); color: var(--paper); border-radius: 999px; min-width: 24px; padding: 1px 5px 0; text-align: center; }\n.mchip { display: block; font-size: 12px; font-weight: 600; line-height: 1.3; padding: 1px 5px; border-radius: 3px 6px 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--hl-orange); }\n.mchip.imp { background: transparent; border: 1.5px solid var(--red); color: var(--red); }\n.mchip.done { opacity: .45; text-decoration: line-through; }\n.mchip .mi { font-style: normal; }\n.mchip small { font-family: var(--num); font-size: 10px; font-weight: 500; margin-right: 3px; opacity: .75; }\n.mmore { align-self: flex-start; font-family: var(--num); font-size: 11px; font-weight: 500; color: var(--muted); border: 1px solid var(--grid-strong); border-radius: 999px; padding: 0 7px; background: var(--chip); }\n.mdetail { margin-top: 14px; border: 1px solid var(--grid-strong); border-radius: 10px; padding: 10px 14px; background: var(--chip); display: grid; gap: 6px; }\n.mdetail h3 { margin: 0; font-family: var(--hand); font-size: 22px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.mdetail ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }\n.mdetail li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }\n.mdetail li small { font-family: var(--num); font-size: 12px; color: var(--muted); min-width: 92px; }\n.mdetail li.imp { color: var(--red); font-weight: 600; }\n.mdetail li.done { color: var(--done); text-decoration: line-through; }\n@media (hover: hover) { .mcell:hover { background: var(--grid); } .seg button:hover { color: var(--ink); } .seg button[aria-pressed=\"true\"]:hover { color: var(--paper); } }\n@media (max-width: 640px) {\n  .mcell { min-height: 74px; padding: 2px 2px 4px; gap: 2px; }\n  .mnum { font-size: 15px; }\n  .mcell.today .mnum b { min-width: 20px; padding: 1px 3px 0; }\n  .mchip { font-size: 10px; padding: 0 3px; }\n  .mchip small, .mchip .mi { display: none; } /* \uc881\uc740 \ud654\uba74\uc740 \uc2dc\uac04\u00b7\ud83c\udfaf \ube7c\uace0 \uc774\ub984\ub9cc (\ube68\uac04 \ud14c\ub450\ub9ac = \uc911\uc694) */\n  .mmore { font-size: 10px; padding: 0 5px; }\n}\n</style>" + "<div class=\"wrap\">\n  <div class=\"bar\">\n    <h1>\ud560\uc77c\ud310 2<small>\ub178\ud2b8 \uc62e\uaca8\uc801\uae30</small></h1>\n    <div class=\"nav\">\n      <button class=\"btn\" id=\"prev\" type=\"button\" aria-label=\"\ud558\ub8e8 \uc55e\uc73c\ub85c\">\u25c0</button>\n      <button class=\"btn\" id=\"today\" type=\"button\">\uc624\ub298</button>\n      <button class=\"btn\" id=\"next\" type=\"button\" aria-label=\"\ud558\ub8e8 \ub4a4\ub85c\">\u25b6</button>\n      <span class=\"seg\" role=\"group\" aria-label=\"\ubcf4\uae30\">\n        <button type=\"button\" data-mode=\"month\">\uc6d4</button><button type=\"button\" data-mode=\"week\">\uc8fc</button><button type=\"button\" data-mode=\"3\">3\uc77c</button>\n      </span>\n      <button class=\"btn\" id=\"reload\" type=\"button\">\uc0c8\ub85c\uace0\uce68</button>\n      <span class=\"status\" id=\"status\">\ubd88\ub7ec\uc624\ub294 \uc911\u2026</span>\n    </div>\n  </div>\n  <!-- \uc0c9 \uc124\uba85\u00b7\uc548\ub0b4 \uae00\uc528\ub294 \uc5c6\uc570 (2026-11-21 \uc694\uccad) -->\n  <!-- \uc2dc\ud5d8\u00b7\uae30\ub9d0\uace0\uc0ac\u00b7\ubc1c\ud45c \ub514\ub370\uc774 (2026-11-27 \uc694\uccad) -->\n  <div class=\"dday\" id=\"dday\" hidden></div>\n  <div id=\"notice\" hidden></div>\n  <div class=\"page\" id=\"page\"></div>\n</div>";
 
+// 빨간 메모 직접 만들기 + 고치기 창 (2026-11-29)
+ROOT.querySelector("style").textContent += `
+.memo-box .star + .star { margin-top: 2px; }
+.todo.on::before { content: "☑ "; }
+.todo.on > .tt { text-decoration: line-through; opacity: .5; }
+.sub .todo::before { margin-left: 0; }
+.todo:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 3px; }
+.memo-edit { justify-self: start; margin-top: 2px; font: 600 12px var(--body); color: var(--muted); background: transparent; border: 1px dashed var(--grid-strong); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.memo-edit:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.week .memo-edit { font-size: 10.5px; padding: 2px 7px; }
+.med { border: 1px solid var(--grid-strong); border-radius: 12px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); background: var(--paper); color: var(--ink); font-family: var(--body); }
+.med::backdrop { background: rgba(0, 0, 0, .4); }
+.med-wrap { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.med h3 { margin: 0; font-family: var(--hand); font-size: 24px; color: var(--red); display: flex; align-items: center; gap: 8px; }
+.med h3 .btn { margin-left: auto; }
+.med-hint { font-size: 12px; color: var(--muted); }
+.med-sec { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--grid); padding-bottom: 3px; }
+.med-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.med-row.kid { padding-left: 28px; }
+.med-kind { flex: none; width: 32px; height: 32px; border: 1px solid var(--grid-strong); border-radius: 8px; background: var(--chip); color: var(--red); font: 700 16px var(--body); cursor: pointer; }
+span.med-kind { border: 0; background: transparent; display: inline-grid; place-items: center; color: var(--muted); font-size: 13px; cursor: default; }
+.med-in { flex: 1 1 auto; min-width: 0; border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 5px 9px; font: 15px var(--body); }
+.med-in:focus, .med-sel:focus { outline: 2px solid var(--red); outline-offset: 0; border-color: transparent; }
+.med-b { flex: none; border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 5px 9px; font: 600 12px var(--body); cursor: pointer; white-space: nowrap; }
+.med-b.on { border-color: var(--red); color: var(--red); }
+.med-x { flex: none; width: 28px; height: 28px; border: 0; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; font-size: 14px; }
+.med-kind:focus-visible, .med-b:focus-visible, .med-x:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.med-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--grid-strong); }
+.med-add .med-in { flex-basis: 100%; }
+.med-sel { border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 5px 6px; font: 13px var(--body); }
+.med-add .grow { flex: 1; }
+.med .empty { padding: 2px 0; }
+@media (hover: hover) { .med-x:hover { color: var(--red); background: var(--grid); } .memo-edit:hover { color: var(--red); border-color: var(--red); } .med-b:hover, .med-kind:hover { border-color: var(--red); } }
+@media (max-width: 480px) { .med-row .med-b { padding: 5px 6px; } .med-add .med-b { flex: 1; } }
+`;
+
 const TD = "Todoist", GC = "Google Calendar";
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
 const H0 = 7, H1 = 25; // 7시 줄 ~ 24시 줄 (노트와 같음)
@@ -732,20 +768,7 @@ const FIXED = {
 const LEAVE = 40, WASH = 30;
 // 절대 폰X 꺾쇠가 끝나는 시각 (노트 그대로: 월 10시 줄까지, 화 10:30 수업 전까지, 수·목·금 8시 줄까지). 주말은 없음
 const BRK = { 1: 11 * 60, 2: 10 * 60 + 30, 3: 9 * 60, 4: 9 * 60, 5: 9 * 60 };
-// 내일 가방 (11/23 노트)
-const BAG = ["노트북 · 마우스 · 충전기", "태블릿", "빅노트 · 작은 노트", "지갑", "휴대폰 충전기", "양치도구", "핸드크림 · 선크림"];
-// 요일별 빨간 메모 (11/23~11/28 노트). notes = ★ 한 줄 메모, prep = ★ 내일 스케줄 □ 목록, extra = 따로 묶은 □ 목록
-const PREP_WD = ["운동 뭐 할지", "공무원 공부 뭐 할지", "샤오홍슈 · 공부 어디서 할지", "뭐 입을지", "내일 가방 싸기"];
-const MEMO = {
-  // 주말(토·일)은 빨간 메모 없이 가방 싸기만 (2026-11-21 요청)
-  0: { notes: [], prep: ["뭐 입을지", "내일 가방 싸기"] },
-  1: { notes: ["오전 시간은 최대한 비워 두기 (변수 대비)"], prep: PREP_WD },
-  2: { notes: [], prep: ["점심 뭐 먹을지", "저녁 뭐 먹을지", "운동 뭐 할지", "공부 어디서 할지", "뭐 입을지", "오전에 뭐 할지", "내일 가방 싸기"] },
-  3: { notes: ["블로그는 수 or 목", "블로그도 갔다 온 날 바로"], prep: ["오후에 뭐 할지", "운동 뭐 할지", "저녁 뭐 먹을지", "공부 어디서 할지", "뭐 입을지", "내일 가방 싸기"] },
-  4: { notes: ["블로그는 수 or 목", "블로그도 갔다 온 날 바로"], prep: ["공부 어디서 할지", "공부 뭐 할지", "저녁 뭐 먹을지", "운동 뭐 할지", "뭐 입을지", "내일 가방 싸기"] },
-  5: { notes: ["금요일 저녁은 술약속으로 비워도 됨 → 토요일 4시간 확보"], extra: ["주말에 어디 갈지 정하기", ["축제 or 관광지"], ["도시락, 텀블러", "버스 시간표"]], prep: ["뭐 입을지", "내일 가방 싸기"] },
-  6: { notes: [], prep: ["뭐 입을지", "내일 가방 싸기"] },
-};
+// 빨간 메모는 이제 페이지 저장소(db)에서 직접 만들고 고침 (2026-11-29 요청: 미리 넣어 둔 □ 빨간 글씨 목록은 없애고 ★ 별만 남김)
 
 const $ = (id) => ROOT.getElementById(id);
 function h(tag, attrs, ...kids) {
@@ -890,20 +913,7 @@ function buildDay(d) {
   const brkEnd = BRK[wd] || 0;
 
   todos.sort((a, b) => (/계획 옮겨적기/.test(b.text) - /계획 옮겨적기/.test(a.text)) || b.lvl - a.lvl || a.text.localeCompare(b.text, "ko"));
-  // 다음날 준비: 내일 Todoist에 있는 운동·공무원 공부를 같이 적어 줌
-  const nd = addDays(d, 1), ndw = parseYmd(nd).getDay();
-  const nTasks = data.tasks.filter((t) => taskDate(t) === nd);
-  const workout = nTasks.filter((t) => /^운동:/.test(t.content)).map((t) => t.content.replace(/^운동:\s*/, ""));
-  const gong = nTasks.filter(isGong).map((t) => t.content);
-  // 요일별 빨간 메모 (2026-11-21, 강정준비준 노트 11/23~11/28 그대로)
-  const M = MEMO[wd];
-  const why = {
-    "운동 뭐 할지": workout.length ? `내일 Todoist: ${workout.join(", ")}` : "맨몸 / 러닝",
-    "공무원 공부 뭐 할지": gong.length ? `내일 Todoist: ${gong.slice(0, 3).join(", ")}` : "행정법 / 행정학",
-    "공부 뭐 할지": gong.length ? `내일 Todoist: ${gong.slice(0, 3).join(", ")}` : "",
-  };
-  const prep = M.prep.map((p) => [p, why[p] || "", p === "내일 가방 싸기" ? BAG : null]);
-  return { d, wd, bars, texts, todos, allday, prep, notes: M.notes, extra: M.extra || null, prepTitle: M.title || "내일 스케줄", brkEnd, nd, friArrow: wd === 5 };
+  return { d, wd, bars, texts, todos, allday, brkEnd, nd: addDays(d, 1), friArrow: wd === 5 };
 }
 
 function renderDay(day) {
@@ -953,31 +963,149 @@ function renderDay(day) {
   }
   col.append(grid);
 
-  // 빨간 메모
-  const memo = h("div", { class: "memo-box" });
-  for (const n of day.notes) memo.append(h("div", { class: "star" }, n));
-  if (day.allday.length) memo.append(h("div", { class: "star" }, "종일: ", day.allday.map((a) => a.title).join(" · ")));
-  const li = (id, cls, ...kids) => { const el = h("li", { class: cls + (copied[id] ? " copied" : ""), onclick: (ev) => { ev.stopPropagation(); toggleCopied(id, el); } }, ...kids); return el; };
-  // 금요일: ★ 주말에 어디 갈지 정하기 □ 축제 or 관광지 [도시락, 텀블러 / 버스 시간표]
-  if (day.extra) {
-    const [title, boxes, sub] = day.extra;
-    memo.append(h("h3", { class: "star" }, title));
-    const ul = h("ul");
-    for (const b of boxes) ul.append(li(`${d}|ex|${b}`, "todo", b, h("div", { class: "sub" }, sub.map((s) => h("div", null, s)))));
-    memo.append(ul);
-  }
-  // ★ 내일 스케줄 □ ...
-  if (day.prep.length) {
-    const nd = parseYmd(day.nd);
-    memo.append(h("h3", { class: "star" }, `${day.prepTitle} (${nd.getMonth() + 1}.${nd.getDate()} ${WD[nd.getDay()]})`));
-    const pl = h("ul");
-    // 빨간 글씨 아래 검은(회색) 보조 글씨는 넣지 않는다 (2026-11-21 요청)
-    for (const [p, , bag] of day.prep) pl.append(li(`${d}|prep|${p}`, "todo", p, bag ? h("div", { class: "sub" }, bag.map((s) => h("div", null, s))) : null));
-    memo.append(pl);
-  }
+  // 빨간 메모 (★ 별 · □ 체크박스 · 하위 목록, 직접 만들고 고침)
   // Todoist 시간 없는 할 일(검은 글씨) 칸은 없앰 (2026-11-21 요청: 할일판2는 검은 글씨 추가 없음)
-  col.append(memo);
+  col.append(buildMemo(day));
   return col;
+}
+
+// ── 빨간 메모 직접 만들기 (2026-11-29 요청) ──
+// db 문서 2개: memo/weekly {days:{"0"~"6":[항목]}} = 매주 그 요일마다 나옴
+//             memo/dated  {days:{"YYYY-MM-DD":{items:[항목], done:{항목 id:true}}}} = 그 날만 나오는 항목 + 그 날 체크한 것
+// 항목 = {id, kind:"star"|"check", text, kids:[{id, text}]}  (kids = 하위 목록, 모두 체크박스)
+let db = null;
+const memoStore = { weekly: null, dated: null };
+const memoDays = {}; // 화면에 그린 날짜 → buildDay 결과 (메모만 다시 그릴 때 씀)
+const mNewId = () => Math.random().toString(36).slice(2, 10);
+const wkList = (wd) => ((memoStore.weekly && memoStore.weekly.days) || {})[wd] || [];
+const dayRec = (d) => ((memoStore.dated && memoStore.dated.days) || {})[d] || {};
+async function saveMemo(name, body) {
+  memoStore[name] = body; refreshMemos(); renderEditor();
+  try { await db.doc("memo/" + name).set(body); }
+  catch { $("status").textContent = "메모를 저장하지 못했어요. 다시 해 보세요."; }
+}
+function setWk(wd, list) { const days = { ...((memoStore.weekly && memoStore.weekly.days) || {}) }; days[wd] = list; saveMemo("weekly", { days }); }
+function setDay(d, patch) {
+  const all = { ...((memoStore.dated && memoStore.dated.days) || {}) };
+  const cut = addDays(TODAY(), -60); // 두 달 지난 날짜는 정리
+  for (const k of Object.keys(all)) if (k < cut) delete all[k];
+  all[d] = { items: [], done: {}, ...(all[d] || {}), ...patch };
+  saveMemo("dated", { days: all });
+}
+function toggleDone(d, id) { const done = { ...(dayRec(d).done || {}) }; if (done[id]) delete done[id]; else done[id] = true; setDay(d, { done }); }
+function watchMemo() {
+  const timer = setTimeout(() => { if (memoStore.weekly === null || memoStore.dated === null) $("status").textContent = "메모를 아직 못 불러왔어요. 새로고침해 보세요."; }, 10000);
+  for (const name of ["weekly", "dated"]) {
+    db.doc("memo/" + name).onSnapshot((snap) => {
+      memoStore[name] = snap.exists ? snap.data() : {};
+      if (memoStore.weekly !== null && memoStore.dated !== null) clearTimeout(timer);
+      refreshMemos(); renderEditor();
+    }, () => { if (memoStore[name] === null) memoStore[name] = {}; refreshMemos(); });
+  }
+}
+
+function buildMemo(day) {
+  const { d, wd } = day;
+  memoDays[d] = day;
+  const box = h("div", { class: "memo-box", "data-d": d });
+  if (day.allday.length) box.append(h("div", { class: "star" }, "종일: ", day.allday.map((a) => a.title).join(" · ")));
+  const done = dayRec(d).done || {};
+  const nd = parseYmd(day.nd);
+  // 체크박스 하나 (누르면 그 날짜에 체크 → 줄 긋기)
+  const chk = (it, tag) => h(tag, { class: "todo" + (done[it.id] ? " on" : ""), role: "checkbox", "aria-checked": String(!!done[it.id]), tabindex: "0",
+    onclick: (ev) => { ev.stopPropagation(); toggleDone(d, it.id); },
+    onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); toggleDone(d, it.id); } } },
+    h("span", { class: "tt" }, it.text));
+  let ul = null;
+  for (const it of [...wkList(wd), ...(dayRec(d).items || [])]) {
+    const kids = it.kids || [];
+    if (it.kind === "star") {
+      ul = null;
+      // "내일 스케줄"은 예전처럼 다음날 날짜를 붙여 줌
+      box.append(h("div", { class: "star" }, it.text, it.text === "내일 스케줄" ? ` (${nd.getMonth() + 1}.${nd.getDate()} ${WD[nd.getDay()]})` : null));
+      if (kids.length) box.append(h("ul", null, kids.map((k) => chk(k, "li"))));
+    } else {
+      if (!ul) { ul = h("ul"); box.append(ul); }
+      const li = chk(it, "li");
+      if (kids.length) li.append(h("div", { class: "sub" }, kids.map((k) => chk(k, "div"))));
+      ul.append(li);
+    }
+  }
+  if (db) box.append(h("button", { type: "button", class: "memo-edit", onclick: () => openEditor(d) }, "✏️ 메모 고치기"));
+  return box;
+}
+function refreshMemos() {
+  ROOT.querySelectorAll(".memo-box[data-d]").forEach((el) => { const day = memoDays[el.dataset.d]; if (day) el.replaceWith(buildMemo(day)); });
+}
+
+// 메모 고치기 창: ★/□ 바꾸기 · 글씨 고치기 · + 하위 · ↑ 순서 · ✕ 지우기, 아래에서 새로 추가 (이 날만 / 매주 ○요일)
+const dlg = h("dialog", { class: "med", "aria-label": "빨간 메모 고치기" });
+(ROOT.body || ROOT).append(dlg);
+let edD = null, kidOpen = null, addScope = "day", draft = "";
+dlg.addEventListener("close", () => { edD = null; kidOpen = null; });
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+function openEditor(d) {
+  edD = d; kidOpen = null; draft = "";
+  renderEditor();
+  dlg.showModal();
+  dlg.querySelector('[data-k="new"]')?.focus();
+}
+function renderEditor() {
+  if (!edD) return;
+  const d = edD, dt = parseYmd(d), wd = dt.getDay();
+  const keep = ROOT.activeElement && ROOT.activeElement.dataset ? ROOT.activeElement.dataset.k : null;
+  const wk = wkList(wd), mine = dayRec(d).items || [];
+  const textIn = (value, k, label, apply) => h("input", { class: "med-in", value, "data-k": k, maxlength: "80", "aria-label": label,
+    onchange: (e) => { const v = e.target.value.trim(); if (v) apply(v); else e.target.value = value; },
+    onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); } });
+  const addIn = (placeholder, k, onAdd) => {
+    const input = h("input", { class: "med-in", placeholder, "aria-label": placeholder, "data-k": k, maxlength: "80" });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = ""; onAdd(v); } } });
+    return input;
+  };
+  const rows = [];
+  for (const [sc, label, list, write] of [["wk", `매주 ${WD[wd]}요일`, wk, (l) => setWk(wd, l)], ["day", `이 날만 (${dt.getMonth() + 1}/${dt.getDate()})`, mine, (l) => setDay(d, { items: l })]]) {
+    rows.push(h("div", { class: "med-sec" }, label));
+    if (!list.length) rows.push(h("div", { class: "empty" }, "아직 없어요"));
+    list.forEach((it, i) => {
+      const upd = (fn) => write(list.map((x) => (x.id === it.id ? fn(x) : x)));
+      const star = it.kind === "star";
+      rows.push(h("div", { class: "med-row" },
+        h("button", { type: "button", class: "med-kind", title: star ? "체크박스로 바꾸기" : "별로 바꾸기", "aria-label": star ? "별 → 체크박스로 바꾸기" : "체크박스 → 별로 바꾸기", onclick: () => upd((x) => ({ ...x, kind: star ? "check" : "star" })) }, star ? "★" : "□"),
+        textIn(it.text, `${sc}|${it.id}`, "글씨", (v) => upd((x) => ({ ...x, text: v }))),
+        h("button", { type: "button", class: "med-b" + (kidOpen === it.id ? " on" : ""), onclick: () => { kidOpen = kidOpen === it.id ? null : it.id; renderEditor(); dlg.querySelector(`[data-k="${CSS.escape(`${sc}|${it.id}|kid`)}"]`)?.focus(); } }, "+ 하위"),
+        i > 0 ? h("button", { type: "button", class: "med-x", title: "위로", "aria-label": "위로", onclick: () => { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }, "↑") : h("span", { class: "med-x", "aria-hidden": "true" }),
+        h("button", { type: "button", class: "med-x", title: "지우기", "aria-label": "지우기", onclick: () => { if ((it.kids || []).length && !confirm(`「${it.text}」를 하위 목록과 함께 지울까요?`)) return; write(list.filter((x) => x.id !== it.id)); } }, "✕")));
+      for (const k of it.kids || []) rows.push(h("div", { class: "med-row kid" },
+        h("span", { class: "med-kind", "aria-hidden": "true" }, "└□"),
+        textIn(k.text, `${sc}|${k.id}`, "하위 항목", (v) => upd((x) => ({ ...x, kids: x.kids.map((y) => (y.id === k.id ? { ...y, text: v } : y)) }))),
+        h("button", { type: "button", class: "med-x", title: "지우기", "aria-label": "하위 항목 지우기", onclick: () => upd((x) => ({ ...x, kids: x.kids.filter((y) => y.id !== k.id) })) }, "✕")));
+      if (kidOpen === it.id) rows.push(h("div", { class: "med-row kid" }, h("span", { class: "med-kind", "aria-hidden": "true" }, "└"),
+        addIn("하위 항목 적고 Enter", `${sc}|${it.id}|kid`, (text) => upd((x) => ({ ...x, kids: [...(x.kids || []), { id: mNewId(), text }] })))));
+    });
+  }
+  // 새로 추가
+  const inp = h("input", { class: "med-in", placeholder: "새로 적을 것 (Enter = □ 체크박스)", "aria-label": "새로 적을 것", "data-k": "new", maxlength: "80", value: draft, oninput: (e) => (draft = e.target.value) });
+  const sel = h("select", { class: "med-sel", "aria-label": "언제 나올지", "data-k": "sel", onchange: (e) => (addScope = e.target.value) },
+    h("option", { value: "day" }, `이 날만 (${dt.getMonth() + 1}/${dt.getDate()})`), h("option", { value: "wk" }, `매주 ${WD[wd]}요일`));
+  sel.value = addScope;
+  const add = (kind) => {
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    draft = "";
+    const item = { id: mNewId(), kind, text: v, kids: [] };
+    if (addScope === "wk") setWk(wd, [...wk, item]); else setDay(d, { items: [...mine, item] });
+    dlg.querySelector('[data-k="new"]')?.focus();
+  };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add("check"); } });
+  dlg.replaceChildren(h("div", { class: "med-wrap" },
+    h("h3", null, `${dt.getMonth() + 1}/${dt.getDate()} (${WD[wd]}) 빨간 메모`, h("button", { type: "button", class: "btn", onclick: () => dlg.close() }, "✓ 다 했어요")),
+    h("div", { class: "med-hint" }, "★ 별 = 한 줄 메모 · □ 체크박스 = 눌러서 체크 · + 하위 = 밑에 작은 목록 · ★/□ 단추를 누르면 서로 바뀌어요"),
+    ...rows,
+    h("div", { class: "med-add" }, inp, sel, h("span", { class: "grow" }),
+      h("button", { type: "button", class: "med-b", onclick: () => add("star") }, "★ 별 추가"),
+      h("button", { type: "button", class: "med-b", onclick: () => add("check") }, "□ 체크박스 추가"))));
+  if (keep) dlg.querySelector(`[data-k="${CSS.escape(keep)}"]`)?.focus();
 }
 
 // 긴 글씨가 칸 오른쪽 끝에서 잘리면 왼쪽으로 당겨서 다 보이게
@@ -1164,10 +1292,15 @@ document.fonts?.ready?.then(fitTexts).catch(() => {});
 
 render(); // 불러오기 전에도 수업·고정표가 있는 노트 모양을 먼저 보여 줌
 (async () => {
+  try { db = window.claude ? await window.claude.use("db") : null; } catch { db = null; }
+  if (db) { refreshMemos(); watchMemo(); }
+})();
+(async () => {
   try { mcp = window.claude ? await window.claude.use("mcp") : null; } catch { mcp = null; }
   if (!mcp) { $("status").textContent = "Todoist·캘린더 연결 안 됨 (claude.ai에서 열어 주세요)"; return; }
   load().catch(() => { $("status").textContent = "불러오지 못했어요"; });
 })();
+
 
 })();
 /* 탭 넘기기: 마지막으로 본 탭을 기억 (이 기기에만) */

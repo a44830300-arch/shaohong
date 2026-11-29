@@ -227,6 +227,43 @@ h1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: v
 </div>
 
 <script>
+const ROOT = document; // 스케줄 페이지를 따로 열 때만 씀 (앱에서는 합치기.py가 이 줄을 빼고 그림자 화면을 씀)
+// 빨간 메모 직접 만들기 + 고치기 창 (2026-11-29)
+document.querySelector("style").textContent += `
+.memo-box .star + .star { margin-top: 2px; }
+.todo.on::before { content: "☑ "; }
+.todo.on > .tt { text-decoration: line-through; opacity: .5; }
+.sub .todo::before { margin-left: 0; }
+.todo:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 3px; }
+.memo-edit { justify-self: start; margin-top: 2px; font: 600 12px var(--body); color: var(--muted); background: transparent; border: 1px dashed var(--grid-strong); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.memo-edit:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.week .memo-edit { font-size: 10.5px; padding: 2px 7px; }
+.med { border: 1px solid var(--grid-strong); border-radius: 12px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); background: var(--paper); color: var(--ink); font-family: var(--body); }
+.med::backdrop { background: rgba(0, 0, 0, .4); }
+.med-wrap { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.med h3 { margin: 0; font-family: var(--hand); font-size: 24px; color: var(--red); display: flex; align-items: center; gap: 8px; }
+.med h3 .btn { margin-left: auto; }
+.med-hint { font-size: 12px; color: var(--muted); }
+.med-sec { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--grid); padding-bottom: 3px; }
+.med-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.med-row.kid { padding-left: 28px; }
+.med-kind { flex: none; width: 32px; height: 32px; border: 1px solid var(--grid-strong); border-radius: 8px; background: var(--chip); color: var(--red); font: 700 16px var(--body); cursor: pointer; }
+span.med-kind { border: 0; background: transparent; display: inline-grid; place-items: center; color: var(--muted); font-size: 13px; cursor: default; }
+.med-in { flex: 1 1 auto; min-width: 0; border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 5px 9px; font: 15px var(--body); }
+.med-in:focus, .med-sel:focus { outline: 2px solid var(--red); outline-offset: 0; border-color: transparent; }
+.med-b { flex: none; border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 5px 9px; font: 600 12px var(--body); cursor: pointer; white-space: nowrap; }
+.med-b.on { border-color: var(--red); color: var(--red); }
+.med-x { flex: none; width: 28px; height: 28px; border: 0; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; font-size: 14px; }
+.med-kind:focus-visible, .med-b:focus-visible, .med-x:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.med-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--grid-strong); }
+.med-add .med-in { flex-basis: 100%; }
+.med-sel { border: 1px solid var(--grid-strong); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 5px 6px; font: 13px var(--body); }
+.med-add .grow { flex: 1; }
+.med .empty { padding: 2px 0; }
+@media (hover: hover) { .med-x:hover { color: var(--red); background: var(--grid); } .memo-edit:hover { color: var(--red); border-color: var(--red); } .med-b:hover, .med-kind:hover { border-color: var(--red); } }
+@media (max-width: 480px) { .med-row .med-b { padding: 5px 6px; } .med-add .med-b { flex: 1; } }
+`;
+
 const TD = "Todoist", GC = "Google Calendar";
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
 const H0 = 7, H1 = 25; // 7시 줄 ~ 24시 줄 (노트와 같음)
@@ -265,20 +302,7 @@ const FIXED = {
 const LEAVE = 40, WASH = 30;
 // 절대 폰X 꺾쇠가 끝나는 시각 (노트 그대로: 월 10시 줄까지, 화 10:30 수업 전까지, 수·목·금 8시 줄까지). 주말은 없음
 const BRK = { 1: 11 * 60, 2: 10 * 60 + 30, 3: 9 * 60, 4: 9 * 60, 5: 9 * 60 };
-// 내일 가방 (11/23 노트)
-const BAG = ["노트북 · 마우스 · 충전기", "태블릿", "빅노트 · 작은 노트", "지갑", "휴대폰 충전기", "양치도구", "핸드크림 · 선크림"];
-// 요일별 빨간 메모 (11/23~11/28 노트). notes = ★ 한 줄 메모, prep = ★ 내일 스케줄 □ 목록, extra = 따로 묶은 □ 목록
-const PREP_WD = ["운동 뭐 할지", "공무원 공부 뭐 할지", "샤오홍슈 · 공부 어디서 할지", "뭐 입을지", "내일 가방 싸기"];
-const MEMO = {
-  // 주말(토·일)은 빨간 메모 없이 가방 싸기만 (2026-11-21 요청)
-  0: { notes: [], prep: ["뭐 입을지", "내일 가방 싸기"] },
-  1: { notes: ["오전 시간은 최대한 비워 두기 (변수 대비)"], prep: PREP_WD },
-  2: { notes: [], prep: ["점심 뭐 먹을지", "저녁 뭐 먹을지", "운동 뭐 할지", "공부 어디서 할지", "뭐 입을지", "오전에 뭐 할지", "내일 가방 싸기"] },
-  3: { notes: ["블로그는 수 or 목", "블로그도 갔다 온 날 바로"], prep: ["오후에 뭐 할지", "운동 뭐 할지", "저녁 뭐 먹을지", "공부 어디서 할지", "뭐 입을지", "내일 가방 싸기"] },
-  4: { notes: ["블로그는 수 or 목", "블로그도 갔다 온 날 바로"], prep: ["공부 어디서 할지", "공부 뭐 할지", "저녁 뭐 먹을지", "운동 뭐 할지", "뭐 입을지", "내일 가방 싸기"] },
-  5: { notes: ["금요일 저녁은 술약속으로 비워도 됨 → 토요일 4시간 확보"], extra: ["주말에 어디 갈지 정하기", ["축제 or 관광지"], ["도시락, 텀블러", "버스 시간표"]], prep: ["뭐 입을지", "내일 가방 싸기"] },
-  6: { notes: [], prep: ["뭐 입을지", "내일 가방 싸기"] },
-};
+// 빨간 메모는 이제 페이지 저장소(db)에서 직접 만들고 고침 (2026-11-29 요청: 미리 넣어 둔 □ 빨간 글씨 목록은 없애고 ★ 별만 남김)
 
 const $ = (id) => document.getElementById(id);
 function h(tag, attrs, ...kids) {
@@ -423,20 +447,7 @@ function buildDay(d) {
   const brkEnd = BRK[wd] || 0;
 
   todos.sort((a, b) => (/계획 옮겨적기/.test(b.text) - /계획 옮겨적기/.test(a.text)) || b.lvl - a.lvl || a.text.localeCompare(b.text, "ko"));
-  // 다음날 준비: 내일 Todoist에 있는 운동·공무원 공부를 같이 적어 줌
-  const nd = addDays(d, 1), ndw = parseYmd(nd).getDay();
-  const nTasks = data.tasks.filter((t) => taskDate(t) === nd);
-  const workout = nTasks.filter((t) => /^운동:/.test(t.content)).map((t) => t.content.replace(/^운동:\s*/, ""));
-  const gong = nTasks.filter(isGong).map((t) => t.content);
-  // 요일별 빨간 메모 (2026-11-21, 강정준비준 노트 11/23~11/28 그대로)
-  const M = MEMO[wd];
-  const why = {
-    "운동 뭐 할지": workout.length ? `내일 Todoist: ${workout.join(", ")}` : "맨몸 / 러닝",
-    "공무원 공부 뭐 할지": gong.length ? `내일 Todoist: ${gong.slice(0, 3).join(", ")}` : "행정법 / 행정학",
-    "공부 뭐 할지": gong.length ? `내일 Todoist: ${gong.slice(0, 3).join(", ")}` : "",
-  };
-  const prep = M.prep.map((p) => [p, why[p] || "", p === "내일 가방 싸기" ? BAG : null]);
-  return { d, wd, bars, texts, todos, allday, prep, notes: M.notes, extra: M.extra || null, prepTitle: M.title || "내일 스케줄", brkEnd, nd, friArrow: wd === 5 };
+  return { d, wd, bars, texts, todos, allday, brkEnd, nd: addDays(d, 1), friArrow: wd === 5 };
 }
 
 function renderDay(day) {
@@ -486,31 +497,149 @@ function renderDay(day) {
   }
   col.append(grid);
 
-  // 빨간 메모
-  const memo = h("div", { class: "memo-box" });
-  for (const n of day.notes) memo.append(h("div", { class: "star" }, n));
-  if (day.allday.length) memo.append(h("div", { class: "star" }, "종일: ", day.allday.map((a) => a.title).join(" · ")));
-  const li = (id, cls, ...kids) => { const el = h("li", { class: cls + (copied[id] ? " copied" : ""), onclick: (ev) => { ev.stopPropagation(); toggleCopied(id, el); } }, ...kids); return el; };
-  // 금요일: ★ 주말에 어디 갈지 정하기 □ 축제 or 관광지 [도시락, 텀블러 / 버스 시간표]
-  if (day.extra) {
-    const [title, boxes, sub] = day.extra;
-    memo.append(h("h3", { class: "star" }, title));
-    const ul = h("ul");
-    for (const b of boxes) ul.append(li(`${d}|ex|${b}`, "todo", b, h("div", { class: "sub" }, sub.map((s) => h("div", null, s)))));
-    memo.append(ul);
-  }
-  // ★ 내일 스케줄 □ ...
-  if (day.prep.length) {
-    const nd = parseYmd(day.nd);
-    memo.append(h("h3", { class: "star" }, `${day.prepTitle} (${nd.getMonth() + 1}.${nd.getDate()} ${WD[nd.getDay()]})`));
-    const pl = h("ul");
-    // 빨간 글씨 아래 검은(회색) 보조 글씨는 넣지 않는다 (2026-11-21 요청)
-    for (const [p, , bag] of day.prep) pl.append(li(`${d}|prep|${p}`, "todo", p, bag ? h("div", { class: "sub" }, bag.map((s) => h("div", null, s))) : null));
-    memo.append(pl);
-  }
+  // 빨간 메모 (★ 별 · □ 체크박스 · 하위 목록, 직접 만들고 고침)
   // Todoist 시간 없는 할 일(검은 글씨) 칸은 없앰 (2026-11-21 요청: 할일판2는 검은 글씨 추가 없음)
-  col.append(memo);
+  col.append(buildMemo(day));
   return col;
+}
+
+// ── 빨간 메모 직접 만들기 (2026-11-29 요청) ──
+// db 문서 2개: memo/weekly {days:{"0"~"6":[항목]}} = 매주 그 요일마다 나옴
+//             memo/dated  {days:{"YYYY-MM-DD":{items:[항목], done:{항목 id:true}}}} = 그 날만 나오는 항목 + 그 날 체크한 것
+// 항목 = {id, kind:"star"|"check", text, kids:[{id, text}]}  (kids = 하위 목록, 모두 체크박스)
+let db = null;
+const memoStore = { weekly: null, dated: null };
+const memoDays = {}; // 화면에 그린 날짜 → buildDay 결과 (메모만 다시 그릴 때 씀)
+const mNewId = () => Math.random().toString(36).slice(2, 10);
+const wkList = (wd) => ((memoStore.weekly && memoStore.weekly.days) || {})[wd] || [];
+const dayRec = (d) => ((memoStore.dated && memoStore.dated.days) || {})[d] || {};
+async function saveMemo(name, body) {
+  memoStore[name] = body; refreshMemos(); renderEditor();
+  try { await db.doc("memo/" + name).set(body); }
+  catch { $("status").textContent = "메모를 저장하지 못했어요. 다시 해 보세요."; }
+}
+function setWk(wd, list) { const days = { ...((memoStore.weekly && memoStore.weekly.days) || {}) }; days[wd] = list; saveMemo("weekly", { days }); }
+function setDay(d, patch) {
+  const all = { ...((memoStore.dated && memoStore.dated.days) || {}) };
+  const cut = addDays(TODAY(), -60); // 두 달 지난 날짜는 정리
+  for (const k of Object.keys(all)) if (k < cut) delete all[k];
+  all[d] = { items: [], done: {}, ...(all[d] || {}), ...patch };
+  saveMemo("dated", { days: all });
+}
+function toggleDone(d, id) { const done = { ...(dayRec(d).done || {}) }; if (done[id]) delete done[id]; else done[id] = true; setDay(d, { done }); }
+function watchMemo() {
+  const timer = setTimeout(() => { if (memoStore.weekly === null || memoStore.dated === null) $("status").textContent = "메모를 아직 못 불러왔어요. 새로고침해 보세요."; }, 10000);
+  for (const name of ["weekly", "dated"]) {
+    db.doc("memo/" + name).onSnapshot((snap) => {
+      memoStore[name] = snap.exists ? snap.data() : {};
+      if (memoStore.weekly !== null && memoStore.dated !== null) clearTimeout(timer);
+      refreshMemos(); renderEditor();
+    }, () => { if (memoStore[name] === null) memoStore[name] = {}; refreshMemos(); });
+  }
+}
+
+function buildMemo(day) {
+  const { d, wd } = day;
+  memoDays[d] = day;
+  const box = h("div", { class: "memo-box", "data-d": d });
+  if (day.allday.length) box.append(h("div", { class: "star" }, "종일: ", day.allday.map((a) => a.title).join(" · ")));
+  const done = dayRec(d).done || {};
+  const nd = parseYmd(day.nd);
+  // 체크박스 하나 (누르면 그 날짜에 체크 → 줄 긋기)
+  const chk = (it, tag) => h(tag, { class: "todo" + (done[it.id] ? " on" : ""), role: "checkbox", "aria-checked": String(!!done[it.id]), tabindex: "0",
+    onclick: (ev) => { ev.stopPropagation(); toggleDone(d, it.id); },
+    onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); toggleDone(d, it.id); } } },
+    h("span", { class: "tt" }, it.text));
+  let ul = null;
+  for (const it of [...wkList(wd), ...(dayRec(d).items || [])]) {
+    const kids = it.kids || [];
+    if (it.kind === "star") {
+      ul = null;
+      // "내일 스케줄"은 예전처럼 다음날 날짜를 붙여 줌
+      box.append(h("div", { class: "star" }, it.text, it.text === "내일 스케줄" ? ` (${nd.getMonth() + 1}.${nd.getDate()} ${WD[nd.getDay()]})` : null));
+      if (kids.length) box.append(h("ul", null, kids.map((k) => chk(k, "li"))));
+    } else {
+      if (!ul) { ul = h("ul"); box.append(ul); }
+      const li = chk(it, "li");
+      if (kids.length) li.append(h("div", { class: "sub" }, kids.map((k) => chk(k, "div"))));
+      ul.append(li);
+    }
+  }
+  if (db) box.append(h("button", { type: "button", class: "memo-edit", onclick: () => openEditor(d) }, "✏️ 메모 고치기"));
+  return box;
+}
+function refreshMemos() {
+  document.querySelectorAll(".memo-box[data-d]").forEach((el) => { const day = memoDays[el.dataset.d]; if (day) el.replaceWith(buildMemo(day)); });
+}
+
+// 메모 고치기 창: ★/□ 바꾸기 · 글씨 고치기 · + 하위 · ↑ 순서 · ✕ 지우기, 아래에서 새로 추가 (이 날만 / 매주 ○요일)
+const dlg = h("dialog", { class: "med", "aria-label": "빨간 메모 고치기" });
+(ROOT.body || ROOT).append(dlg);
+let edD = null, kidOpen = null, addScope = "day", draft = "";
+dlg.addEventListener("close", () => { edD = null; kidOpen = null; });
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+function openEditor(d) {
+  edD = d; kidOpen = null; draft = "";
+  renderEditor();
+  dlg.showModal();
+  dlg.querySelector('[data-k="new"]')?.focus();
+}
+function renderEditor() {
+  if (!edD) return;
+  const d = edD, dt = parseYmd(d), wd = dt.getDay();
+  const keep = ROOT.activeElement && ROOT.activeElement.dataset ? ROOT.activeElement.dataset.k : null;
+  const wk = wkList(wd), mine = dayRec(d).items || [];
+  const textIn = (value, k, label, apply) => h("input", { class: "med-in", value, "data-k": k, maxlength: "80", "aria-label": label,
+    onchange: (e) => { const v = e.target.value.trim(); if (v) apply(v); else e.target.value = value; },
+    onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); } });
+  const addIn = (placeholder, k, onAdd) => {
+    const input = h("input", { class: "med-in", placeholder, "aria-label": placeholder, "data-k": k, maxlength: "80" });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = ""; onAdd(v); } } });
+    return input;
+  };
+  const rows = [];
+  for (const [sc, label, list, write] of [["wk", `매주 ${WD[wd]}요일`, wk, (l) => setWk(wd, l)], ["day", `이 날만 (${dt.getMonth() + 1}/${dt.getDate()})`, mine, (l) => setDay(d, { items: l })]]) {
+    rows.push(h("div", { class: "med-sec" }, label));
+    if (!list.length) rows.push(h("div", { class: "empty" }, "아직 없어요"));
+    list.forEach((it, i) => {
+      const upd = (fn) => write(list.map((x) => (x.id === it.id ? fn(x) : x)));
+      const star = it.kind === "star";
+      rows.push(h("div", { class: "med-row" },
+        h("button", { type: "button", class: "med-kind", title: star ? "체크박스로 바꾸기" : "별로 바꾸기", "aria-label": star ? "별 → 체크박스로 바꾸기" : "체크박스 → 별로 바꾸기", onclick: () => upd((x) => ({ ...x, kind: star ? "check" : "star" })) }, star ? "★" : "□"),
+        textIn(it.text, `${sc}|${it.id}`, "글씨", (v) => upd((x) => ({ ...x, text: v }))),
+        h("button", { type: "button", class: "med-b" + (kidOpen === it.id ? " on" : ""), onclick: () => { kidOpen = kidOpen === it.id ? null : it.id; renderEditor(); dlg.querySelector(`[data-k="${CSS.escape(`${sc}|${it.id}|kid`)}"]`)?.focus(); } }, "+ 하위"),
+        i > 0 ? h("button", { type: "button", class: "med-x", title: "위로", "aria-label": "위로", onclick: () => { const n = [...list]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; write(n); } }, "↑") : h("span", { class: "med-x", "aria-hidden": "true" }),
+        h("button", { type: "button", class: "med-x", title: "지우기", "aria-label": "지우기", onclick: () => { if ((it.kids || []).length && !confirm(`「${it.text}」를 하위 목록과 함께 지울까요?`)) return; write(list.filter((x) => x.id !== it.id)); } }, "✕")));
+      for (const k of it.kids || []) rows.push(h("div", { class: "med-row kid" },
+        h("span", { class: "med-kind", "aria-hidden": "true" }, "└□"),
+        textIn(k.text, `${sc}|${k.id}`, "하위 항목", (v) => upd((x) => ({ ...x, kids: x.kids.map((y) => (y.id === k.id ? { ...y, text: v } : y)) }))),
+        h("button", { type: "button", class: "med-x", title: "지우기", "aria-label": "하위 항목 지우기", onclick: () => upd((x) => ({ ...x, kids: x.kids.filter((y) => y.id !== k.id) })) }, "✕")));
+      if (kidOpen === it.id) rows.push(h("div", { class: "med-row kid" }, h("span", { class: "med-kind", "aria-hidden": "true" }, "└"),
+        addIn("하위 항목 적고 Enter", `${sc}|${it.id}|kid`, (text) => upd((x) => ({ ...x, kids: [...(x.kids || []), { id: mNewId(), text }] })))));
+    });
+  }
+  // 새로 추가
+  const inp = h("input", { class: "med-in", placeholder: "새로 적을 것 (Enter = □ 체크박스)", "aria-label": "새로 적을 것", "data-k": "new", maxlength: "80", value: draft, oninput: (e) => (draft = e.target.value) });
+  const sel = h("select", { class: "med-sel", "aria-label": "언제 나올지", "data-k": "sel", onchange: (e) => (addScope = e.target.value) },
+    h("option", { value: "day" }, `이 날만 (${dt.getMonth() + 1}/${dt.getDate()})`), h("option", { value: "wk" }, `매주 ${WD[wd]}요일`));
+  sel.value = addScope;
+  const add = (kind) => {
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    draft = "";
+    const item = { id: mNewId(), kind, text: v, kids: [] };
+    if (addScope === "wk") setWk(wd, [...wk, item]); else setDay(d, { items: [...mine, item] });
+    dlg.querySelector('[data-k="new"]')?.focus();
+  };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add("check"); } });
+  dlg.replaceChildren(h("div", { class: "med-wrap" },
+    h("h3", null, `${dt.getMonth() + 1}/${dt.getDate()} (${WD[wd]}) 빨간 메모`, h("button", { type: "button", class: "btn", onclick: () => dlg.close() }, "✓ 다 했어요")),
+    h("div", { class: "med-hint" }, "★ 별 = 한 줄 메모 · □ 체크박스 = 눌러서 체크 · + 하위 = 밑에 작은 목록 · ★/□ 단추를 누르면 서로 바뀌어요"),
+    ...rows,
+    h("div", { class: "med-add" }, inp, sel, h("span", { class: "grow" }),
+      h("button", { type: "button", class: "med-b", onclick: () => add("star") }, "★ 별 추가"),
+      h("button", { type: "button", class: "med-b", onclick: () => add("check") }, "□ 체크박스 추가"))));
+  if (keep) dlg.querySelector(`[data-k="${CSS.escape(keep)}"]`)?.focus();
 }
 
 // 긴 글씨가 칸 오른쪽 끝에서 잘리면 왼쪽으로 당겨서 다 보이게
@@ -697,8 +826,13 @@ document.fonts?.ready?.then(fitTexts).catch(() => {});
 
 render(); // 불러오기 전에도 수업·고정표가 있는 노트 모양을 먼저 보여 줌
 (async () => {
+  try { db = window.claude ? await window.claude.use("db") : null; } catch { db = null; }
+  if (db) { refreshMemos(); watchMemo(); }
+})();
+(async () => {
   try { mcp = window.claude ? await window.claude.use("mcp") : null; } catch { mcp = null; }
   if (!mcp) { $("status").textContent = "Todoist·캘린더 연결 안 됨 (claude.ai에서 열어 주세요)"; return; }
   load().catch(() => { $("status").textContent = "불러오지 못했어요"; });
 })();
+
 </script>
