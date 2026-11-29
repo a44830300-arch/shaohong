@@ -160,6 +160,49 @@ h1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: v
 .week .memo-box ul { padding-left: 13px; }
 .week .todo::before { margin-left: -12px; }
 .week .sub { font-size: 12px; padding-left: 7px; margin-left: 3px; }
+
+/* 보기 고르기: 월 · 주 · 3일 (2026-11-29) */
+.seg { display: inline-flex; border: 1px solid var(--grid-strong); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: var(--chip); color: var(--muted); padding: 6px 11px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--grid-strong); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+
+/* 월달력 (2026-11-29 요청): 중요한 일정(시험·발표·과제·토마토색) + 개인 약속만, 하루에 2개까지 + 나머지는 +N */
+.wrap.mo { max-width: 1180px; }
+.page.month { display: block; }
+.mtitle { font-family: var(--hand); font-size: 28px; font-weight: 700; margin: 0 0 6px; }
+.mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--grid-strong); border-left: 1px solid var(--grid); }
+.mwd { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; padding: 4px 0; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid-strong); }
+.mwd.sun { color: var(--red); }
+.mcell { min-height: 96px; min-width: 0; padding: 3px 4px 5px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); display: flex; flex-direction: column; gap: 3px; cursor: pointer; background: transparent; }
+.mcell.out { opacity: .38; }
+.mcell.sel { box-shadow: inset 0 0 0 2px var(--red); }
+.mnum { font-family: var(--hand); font-size: 19px; font-weight: 700; line-height: 1; display: flex; align-items: center; gap: 4px; }
+.mcell.sun .mnum { color: var(--red); }
+.mcell.today .mnum b { background: var(--red); color: var(--paper); border-radius: 999px; min-width: 24px; padding: 1px 5px 0; text-align: center; }
+.mchip { display: block; font-size: 12px; font-weight: 600; line-height: 1.3; padding: 1px 5px; border-radius: 3px 6px 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--hl-orange); }
+.mchip.imp { background: transparent; border: 1.5px solid var(--red); color: var(--red); }
+.mchip.done { opacity: .45; text-decoration: line-through; }
+.mchip .mi { font-style: normal; }
+.mchip small { font-family: var(--num); font-size: 10px; font-weight: 500; margin-right: 3px; opacity: .75; }
+.mmore { align-self: flex-start; font-family: var(--num); font-size: 11px; font-weight: 500; color: var(--muted); border: 1px solid var(--grid-strong); border-radius: 999px; padding: 0 7px; background: var(--chip); }
+.mdetail { margin-top: 14px; border: 1px solid var(--grid-strong); border-radius: 10px; padding: 10px 14px; background: var(--chip); display: grid; gap: 6px; }
+.mdetail h3 { margin: 0; font-family: var(--hand); font-size: 22px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mdetail ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.mdetail li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.mdetail li small { font-family: var(--num); font-size: 12px; color: var(--muted); min-width: 92px; }
+.mdetail li.imp { color: var(--red); font-weight: 600; }
+.mdetail li.done { color: var(--done); text-decoration: line-through; }
+@media (hover: hover) { .mcell:hover { background: var(--grid); } .seg button:hover { color: var(--ink); } .seg button[aria-pressed="true"]:hover { color: var(--paper); } }
+@media (max-width: 640px) {
+  .mcell { min-height: 74px; padding: 2px 2px 4px; gap: 2px; }
+  .mnum { font-size: 15px; }
+  .mcell.today .mnum b { min-width: 20px; padding: 1px 3px 0; }
+  .mchip { font-size: 10px; padding: 0 3px; }
+  .mchip small, .mchip .mi { display: none; } /* 좁은 화면은 시간·🎯 빼고 이름만 (빨간 테두리 = 중요) */
+  .mmore { font-size: 10px; padding: 0 5px; }
+}
 </style>
 
 <div class="wrap">
@@ -169,7 +212,9 @@ h1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: v
       <button class="btn" id="prev" type="button" aria-label="하루 앞으로">◀</button>
       <button class="btn" id="today" type="button">오늘</button>
       <button class="btn" id="next" type="button" aria-label="하루 뒤로">▶</button>
-      <button class="btn" id="mode" type="button">3일 보기</button>
+      <span class="seg" role="group" aria-label="보기">
+        <button type="button" data-mode="month">월</button><button type="button" data-mode="week">주</button><button type="button" data-mode="3">3일</button>
+      </span>
       <button class="btn" id="reload" type="button">새로고침</button>
       <span class="status" id="status">불러오는 중…</span>
     </div>
@@ -294,12 +339,15 @@ function toggleCopied(id, el) {
 
 let mcp = null;
 const TODAY = () => ymd(new Date());
-// 보기: "week" = 월~일 일주일 (기본), "3" = 노트 한 장(3일)
+// 보기: "week" = 월~일 일주일 (기본), "3" = 노트 한 장(3일), "month" = 월달력 (2026-11-29)
 let mode = "week";
 try { mode = localStorage.getItem("nb2-mode") || "week"; } catch {}
+if (!["week", "3", "month"].includes(mode)) mode = "week";
 const NDAYS = () => (mode === "week" ? 7 : 3);
 const monday = (s) => { const w = parseYmd(s).getDay(); return addDays(s, w === 0 ? -6 : 1 - w); };
-const home = () => (mode === "week" ? monday(TODAY()) : TODAY());
+const monthStart = (s) => s.slice(0, 8) + "01";
+const addMonths = (s, n) => { const x = parseYmd(monthStart(s)); x.setMonth(x.getMonth() + n); return ymd(x); };
+const home = () => (mode === "week" ? monday(TODAY()) : mode === "month" ? monthStart(TODAY()) : TODAY());
 let start = home();
 let data = { tasks: [], events: [], errors: [] };
 let ddays = []; // [{ d: "YYYY-MM-DD", title }]
@@ -514,13 +562,78 @@ function fitTexts() {
   }
 }
 
+// ── 월달력 (2026-11-29 요청) ──
+// 보여 주는 것: ① 중요한 일정 = 시험·발표·과제(디데이 낱말) 또는 토마토색 ② 개인 약속 = 수업·공부·샤오홍슈(바질색)·마케팅이 아닌 캘린더 일정
+// 하루 칸에는 2개까지만, 나머지는 +N. 칸을 누르면 아래에 그날 전부 보여 줌
+const MMAX = 2;
+let msel = null; // 아래에 펼쳐 볼 날짜
+function monthKind(e, title) {
+  if (isDday(title) || e.colorId === "11") return "imp";
+  if (isClassTitle(title) || isStudyTitle(title) || e.colorId === "10") return null;
+  return "appt";
+}
+function monthItems() {
+  const by = {};
+  const put = (d, it) => (by[d] ||= []).push(it);
+  for (const e of data.events) {
+    const title = cleanSummary(e.summary);
+    const kind = monthKind(e, title);
+    if (!kind) continue;
+    const done = isChecked(e);
+    if (e.start?.dateTime) {
+      const s = new Date(e.start.dateTime), en = e.end?.dateTime ? new Date(e.end.dateTime) : null;
+      put(ymd(s), { title, kind, done, sm: s.getHours() * 60 + s.getMinutes(), time: `${hm(s.getHours() * 60 + s.getMinutes())}` + (en ? `~${hm(en.getHours() * 60 + en.getMinutes())}` : "") });
+    } else if (e.start?.date) {
+      // 종일 일정: 여러 날이면 그 날마다 (끝 날짜는 빼고)
+      const s0 = e.start.date.slice(0, 10), e0 = (e.end?.date || addDays(s0, 1)).slice(0, 10);
+      for (let d = s0, i = 0; d < e0 && i < 62; d = addDays(d, 1), i++) put(d, { title, kind, done, sm: -1, time: "종일" });
+    }
+  }
+  // Todoist의 시험·과제 할 일도 중요한 일정으로 (캘린더에 같은 이름이 없을 때만)
+  for (const x of ddays) if (x.td && !(by[x.d] || []).some((it) => it.title === x.title)) put(x.d, { title: x.title, kind: "imp", done: false, sm: -1, time: "할 일" });
+  for (const list of Object.values(by)) list.sort((a, b) => (a.kind === "imp" ? 0 : 1) - (b.kind === "imp" ? 0 : 1) || a.done - b.done || a.sm - b.sm);
+  return by;
+}
+function renderMonth() {
+  const m0 = monthStart(start), mdt = parseYmd(m0), mm = mdt.getMonth();
+  const g0 = monday(m0);
+  const last = addDays(addMonths(m0, 1), -1);
+  const weeks = Math.ceil((Math.round((parseYmd(last) - parseYmd(g0)) / 86400000) + 1) / 7);
+  const by = monthItems();
+  if (msel && monthStart(msel) !== m0) msel = null;
+  if (!msel && monthStart(TODAY()) === m0) msel = TODAY();
+  const grid = h("div", { class: "mgrid" }, ["월", "화", "수", "목", "금", "토", "일"].map((w) => h("div", { class: "mwd" + (w === "일" ? " sun" : "") }, w)));
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = addDays(g0, i), dt = parseYmd(d), list = by[d] || [];
+    const cell = h("div", { class: "mcell" + (dt.getMonth() !== mm ? " out" : "") + (dt.getDay() === 0 ? " sun" : "") + (d === TODAY() ? " today" : "") + (d === msel ? " sel" : ""),
+      role: "button", tabindex: "0", "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 ${WD[dt.getDay()]}요일, 일정 ${list.length}개`,
+      onclick: () => { msel = d; render(); }, onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); msel = d; render(); } } },
+      h("div", { class: "mnum" }, h("b", null, dt.getDate())),
+      list.slice(0, MMAX).map((it) => h("span", { class: "mchip" + (it.kind === "imp" ? " imp" : "") + (it.done ? " done" : ""), title: `${it.time} ${it.title}` }, it.sm >= 0 ? h("small", null, hm(it.sm)) : null, it.kind === "imp" ? h("i", { class: "mi" }, "🎯 ") : null, it.title)),
+      list.length > MMAX ? h("span", { class: "mmore" }, `+${list.length - MMAX}`) : null);
+    grid.append(cell);
+  }
+  const out = [h("div", { class: "mtitle" }, `${mdt.getFullYear()}년 ${mm + 1}월`), grid];
+  if (msel) {
+    const sd = parseYmd(msel), list = by[msel] || [];
+    out.push(h("div", { class: "mdetail" },
+      h("h3", null, `${sd.getMonth() + 1}/${sd.getDate()} (${WD[sd.getDay()]})`, h("button", { class: "btn", type: "button", onclick: () => { mode = "week"; try { localStorage.setItem("nb2-mode", mode); } catch {} start = monday(msel); mcp ? load().catch(() => render()) : render(); } }, "이 주 시간표 보기")),
+      list.length ? h("ul", null, list.map((it) => h("li", { class: (it.kind === "imp" ? "imp" : "") + (it.done ? " done" : "") }, h("small", null, it.time), it.kind === "imp" ? "🎯 " : null, it.title)))
+        : h("div", { class: "empty" }, "약속·중요한 일정 없음")));
+  }
+  return out;
+}
+
 function render() {
   const page = $("page");
   page.classList.toggle("week", mode === "week");
+  page.classList.toggle("month", mode === "month");
   document.querySelector(".wrap").classList.toggle("wk", mode === "week");
-  $("mode").textContent = mode === "week" ? "3일 보기" : "일주일 보기";
-  $("prev").setAttribute("aria-label", mode === "week" ? "지난주" : "하루 앞으로");
-  $("next").setAttribute("aria-label", mode === "week" ? "다음 주" : "하루 뒤로");
+  document.querySelector(".wrap").classList.toggle("mo", mode === "month");
+  document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  $("prev").setAttribute("aria-label", mode === "week" ? "지난주" : mode === "month" ? "지난달" : "하루 앞으로");
+  $("next").setAttribute("aria-label", mode === "week" ? "다음 주" : mode === "month" ? "다음 달" : "하루 뒤로");
+  if (mode === "month") { page.replaceChildren(...renderMonth()); return; }
   page.replaceChildren(...Array.from({ length: NDAYS() }, (_, i) => renderDay(buildDay(addDays(start, i)))));
   // 일주일 보기를 옆으로 밀어야 하는 좁은 화면이면 오늘 칸이 보이게
   if (mode === "week") { const t = page.querySelector(".today")?.closest(".day"); if (t && page.scrollWidth > page.clientWidth) page.scrollLeft = t.offsetLeft - page.offsetLeft - 8; }
@@ -534,9 +647,12 @@ async function load() {
   const base = start <= today ? today : start;
   const last = addDays(start, NDAYS()); // 마지막 날 + 다음날(내일 스케줄 메모용)
   const days = Math.min(30, Math.max(1, Math.round((parseYmd(last) - parseYmd(base)) / 86400000) + 1));
+  // 월달력은 달력 칸 전체(최대 6주)의 캘린더만 필요하고 Todoist 날짜별 할 일은 안 씀
+  const isMonth = mode === "month";
+  const rS = isMonth ? monday(monthStart(start)) : start, rE = isMonth ? addDays(rS, 42) : addDays(start, NDAYS() + 1);
   const [tk, ev, dc, dt] = await Promise.allSettled([
-    mcp.callTool(TD, "find-tasks-by-date", { startDate: base === today ? "today" : base, daysCount: days, limit: 100 }, { cache: false }),
-    mcp.callTool(GC, "list_events", { startTime: `${start}T00:00:00`, endTime: `${addDays(start, NDAYS() + 1)}T00:00:00`, orderBy: "startTime", pageSize: 250 }, { cache: false }),
+    isMonth ? Promise.resolve({ payload: { tasks: [] } }) : mcp.callTool(TD, "find-tasks-by-date", { startDate: base === today ? "today" : base, daysCount: days, limit: 100 }, { cache: false }),
+    mcp.callTool(GC, "list_events", { startTime: `${rS}T00:00:00`, endTime: `${rE}T00:00:00`, orderBy: "startTime", pageSize: 250 }, { cache: false }),
     // 디데이: 앞으로 1년 캘린더 + Todoist 전체에서 시험·발표 찾기
     mcp.callTool(GC, "list_events", { startTime: `${today}T00:00:00`, endTime: `${addDays(today, 365)}T00:00:00`, orderBy: "startTime", pageSize: 250 }, { cache: false }),
     mcp.callTool(TD, "find-tasks", { filter: "search: 시험 | search: 고사 | search: 기말 | search: 발표 | search: 퀴즈 | search: 과제 | search: 리포트 | search: 레포트", limit: 100 }, { cache: false }),
@@ -551,7 +667,7 @@ async function load() {
     const td = taskDate(t);
     if (!td || !isDday(t.content)) continue;
     const title = t.content.replace(/\s*\(.*?\)/g, "").replace(/\s*\S+까지$/, "").trim();
-    if (!dd.some((x) => x.d === td && x.title === title)) dd.push({ d: td, title });
+    if (!dd.some((x) => x.d === td && x.title === title)) dd.push({ d: td, title, td: true });
   }
   ddays = dd.filter((x) => x.d);
   const errs = [];
@@ -565,12 +681,13 @@ async function load() {
   $("status").textContent = errs.length ? `${errs.join("·")} 못 불러옴` : `${pad(n.getHours())}:${pad(n.getMinutes())}에 불러옴`;
 }
 
-function go(n) { start = n === 0 ? home() : addDays(start, mode === "week" ? n * 7 : n); mcp ? load().catch(() => render()) : render(); }
-$("mode").addEventListener("click", () => {
-  mode = mode === "week" ? "3" : "week";
+function go(n) { start = n === 0 ? home() : mode === "month" ? addMonths(start, n) : addDays(start, mode === "week" ? n * 7 : n); if (n === 0) msel = null; mcp ? load().catch(() => render()) : render(); }
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  if (mode === b.dataset.mode) return;
+  mode = b.dataset.mode;
   try { localStorage.setItem("nb2-mode", mode); } catch {}
   go(0);
-});
+}));
 $("prev").addEventListener("click", () => go(-1));
 $("next").addEventListener("click", () => go(1));
 $("today").addEventListener("click", () => go(0));
