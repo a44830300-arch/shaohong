@@ -8,9 +8,12 @@ src = (here.parent / "할일판" / "할일판앱.html").read_text(encoding="utf-
 
 import hashlib
 # 화면 버전: 내용이 바뀌면 값이 바뀜 → shim.js가 앱을 다시 볼 때 비교해서 새 화면으로 다시 엶 (2026-11-29)
+import datetime
+build_time = datetime.datetime.now().strftime('%m/%d %H:%M')  # 알림에 보여 줄 버전 시각
 build = hashlib.sha1(src.encode("utf-8")).hexdigest()[:12]
 head_add = (
     f'<meta name="build" content="{build}">\n'
+    f'<meta name="build-time" content="{build_time}">\n'
     '<link rel="manifest" href="/manifest.webmanifest">\n'
     '<meta name="theme-color" content="#fdf6e3">\n'
     '<link rel="icon" href="/icon-192.png">\n'

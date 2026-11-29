@@ -47,18 +47,33 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 
   // 새 버전 확인 (2026-11-29): 설치한 앱은 껐다 켜도 뒤에 살아 있어서 예전 화면이 남음 →
-  // 앱을 다시 볼 때마다 서버의 화면 버전(build)을 확인하고, 바뀌었으면 새 화면으로 다시 엶
+  // 앱을 다시 볼 때·5분마다 서버의 화면 버전(build)을 확인하고, 바뀌었으면 새 화면으로 다시 엶
   const myBuild = document.querySelector('meta[name="build"]')?.content;
+  const myLabel = document.querySelector('meta[name="build-time"]')?.content || "";
   let lastCheck = Date.now();
-  async function checkUpdate() {
-    if (!myBuild || Date.now() - lastCheck < 60000) return;
+  async function checkUpdate(force) {
+    if (!myBuild || (!force && Date.now() - lastCheck < 10000)) return;
     lastCheck = Date.now();
+    try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
     try {
       const html = await (await fetch("/", { cache: "no-store", credentials: "same-origin" })).text();
       const b = (html.match(/<meta name="build" content="([^"]+)"/) || [])[1];
-      if (b && b !== myBuild) location.reload();
+      if (b && b !== myBuild) { try { sessionStorage.setItem("hp-updated", "1"); } catch {} location.reload(); }
     } catch {}
-    try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
   }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+  const onShow = () => { if (document.visibilityState === "visible") checkUpdate(); };
+  document.addEventListener("visibilitychange", onShow);
+  window.addEventListener("focus", onShow);
+  window.addEventListener("pageshow", (e) => { if (e.persisted) checkUpdate(true); });
+  setInterval(onShow, 5 * 60000);
+
+  // 새 버전으로 바뀐 직후에 잠깐 알림
+  window.addEventListener("DOMContentLoaded", () => {
+    let flag = null; try { flag = sessionStorage.getItem("hp-updated"); sessionStorage.removeItem("hp-updated"); } catch {}
+    if (!flag) return;
+    const t = document.createElement("div");
+    t.textContent = "🆕 새 버전으로 바뀌었어요" + (myLabel ? " (" + myLabel + ")" : "");
+    t.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;z-index:99999;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+    document.body.appendChild(t); setTimeout(() => t.remove(), 4000);
+  });
 })();
