@@ -1,4 +1,4 @@
-﻿import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 import imageio_ffmpeg
 
@@ -85,19 +85,20 @@ for i, m in enumerate(meta):
     mp = Image.open(os.path.join(SRC, m['file'])).convert('RGB').crop(CROP).resize((MW, MH), Image.LANCZOS)
     frames.append(base(i, mp))
 
-# 장면 사이 부드럽게 (한 장 0.6초 = 고정 4장 + 섞기 2장, 10fps)
+# 장면 사이 부드럽게 (30fps, 한 장 0.4초 = 고정 4장 + 천천히 섞기 8장, 끝 1.5초 멈춤)
+ff = imageio_ffmpeg.get_ffmpeg_exe()
+p = subprocess.Popen([ff, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-',
+                      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-movflags', '+faststart', MP4], stdin=subprocess.PIPE)
 n = 0
 def save(im):
-    global n; im.save(os.path.join(OUTDIR, f'v{n:04d}.png')); n += 1
+    global n; p.stdin.write(im.tobytes()); n += 1
+ease = lambda t: t * t * (3 - 2 * t)
 for i, fr in enumerate(frames):
     for _ in range(4): save(fr)
     if i + 1 < len(frames):
-        for a in (1/3, 2/3): save(Image.blend(fr, frames[i + 1], a))
-for _ in range(15): save(frames[-1])
-
-ff = imageio_ffmpeg.get_ffmpeg_exe()
-subprocess.run([ff, '-y', '-loglevel', 'error', '-framerate', '10', '-i', os.path.join(OUTDIR, 'v%04d.png'),
-                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-r', '30', '-movflags', '+faststart', MP4], check=True)
+        for k in range(1, 9): save(Image.blend(fr, frames[i + 1], ease(k / 9)))
+for _ in range(45): save(frames[-1])
+p.stdin.close(); p.wait()
 frames[len(frames) // 2].save(MP4.replace('.mp4', '_미리보기.png'))
 print(n, 'frames ->', MP4)
 
