@@ -49,7 +49,14 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 /* 작업 타이머 */
 .timer { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px 8px; }
 .timer::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--p, 0) * 100%); background: var(--accent); }
-.t-time { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 22px; min-width: 7ch; text-align: center; }
+.t-time { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 22px; min-width: 7ch; text-align: center; background: none; border: 0; border-bottom: 1px dashed var(--line); color: var(--fg); padding: 0 2px; cursor: pointer; }
+.timer.running .t-time { border-bottom-color: transparent; cursor: default; }
+.t-custom { display: inline-flex; align-items: center; gap: 4px; }
+.t-custom[hidden] { display: none; }
+.t-custom input, .t-presets input { width: 4.2em; font: inherit; font-size: 14px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.t-unit { font-size: 12px; color: var(--muted, inherit); }
+.t-presets .t-save { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.timer.running .t-edit-btn { display: none; }
 .t-go { min-width: 60px; }
 .t-presets { display: flex; flex-wrap: wrap; gap: 4px; }
 .t-presets button { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 3px 9px; font-size: 12px; }
@@ -176,16 +183,17 @@ details.fold > summary .cnt { font-family: var(--font-num); font-size: 13px; col
   <header>
     <h1><small id="today-label">오늘</small>샤오홍슈 작업목록</h1>
     <div class="timer" id="timer" role="group" aria-label="작업 타이머">
-      <span class="t-time" id="t-time">40:00</span>
+      <button class="t-time" id="t-time" type="button" title="눌러서 시간 직접 정하기">40:00</button>
+      <span class="t-custom" id="t-custom" hidden>
+        <input type="number" id="t-min" min="1" max="600" inputmode="numeric" placeholder="분" aria-label="타이머 시간(분)">
+        <span class="t-unit">분</span>
+        <button class="btn primary" id="t-ok" type="button">맞추기</button>
+        <button class="btn" id="t-cancel" type="button" aria-label="취소">✕</button>
+      </span>
       <button class="btn primary t-go" id="t-go" type="button">시작</button>
       <button class="btn" id="t-reset" type="button" aria-label="처음으로">↺</button>
-      <div class="t-presets" id="t-presets">
-        <button type="button" data-min="10">10분</button>
-        <button type="button" data-min="40">40분</button>
-        <button type="button" data-min="60">1시간</button>
-        <button type="button" data-min="80">1시간 20분</button>
-        <button type="button" data-min="120">2시간</button>
-      </div>
+      <div class="t-presets" id="t-presets"></div>
+      <button class="btn t-edit-btn" id="t-edit" type="button" aria-label="자주 쓰는 시간 바꾸기" title="자주 쓰는 시간 바꾸기">✎</button>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="status" id="status">불러오는 중…</span>
@@ -271,7 +279,7 @@ $("steps").append(...STEPS.map((s, i) => h("li", null, h("span", { class: "n" },
 // ---------- 페이지 저장소(db): 월별/분기별 · 이번 주 체크 · 숨긴 게시물 · 컨텐츠 가이드 ----------
 // 문서 5개: board/period {items:[{id,text,done}]} · board/week {week, done:{}, extra:[{id,text}]} · board/hidden {ids:[]}
 //          board/guide {cats:[{id,name,items:[{id,text}]}]} · board/cats {cats:[{id,name}], assign:{Todoist id: 카테고리 id}}
-const store = { period: null, week: null, hidden: null, guide: null, cats: null };
+const store = { period: null, week: null, hidden: null, guide: null, cats: null, timer: null };
 async function save(name, body) {
   if (!db) { toast("이 화면에서는 저장할 수 없어요. claude.ai에서 열어 주세요."); return false; }
   store[name] = body; renderStore();
@@ -288,7 +296,7 @@ function watchStore() {
     }, () => { if (store[name] === null) store[name] = {}; renderStore(); });
   }
 }
-function renderStore() { renderPeriod(); renderWeek(); renderPosts(); renderGuide(); }
+function renderStore() { renderPeriod(); renderWeek(); renderPosts(); renderGuide(); if (typeof renderPresets === "function" && !tEditing) renderPresets(); }
 
 // 직접 추가하는 줄 (입력칸 + 추가 버튼, 엔터로도 추가)
 function addLine(placeholder, onAdd) {
@@ -592,7 +600,7 @@ function tDraw() {
   $("t-go").textContent = timer.run ? "멈춤" : left > 0 && left < timer.total ? "계속" : "시작";
   $("timer").style.setProperty("--p", 1 - left / timer.total);
   $("timer").classList.toggle("running", timer.run);
-  for (const b of $("t-presets").children) b.setAttribute("aria-pressed", String(Number(b.dataset.min) * 60000 === timer.total));
+  for (const b of $("t-presets").querySelectorAll("button[data-min]")) b.setAttribute("aria-pressed", String(Number(b.dataset.min) * 60000 === timer.total));
   if (timer.run && left <= 0) tDone();
 }
 function beep() {
@@ -638,6 +646,54 @@ $("t-presets").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-min]");
   if (b) tSet(Number(b.dataset.min) * 60000);
 });
+
+// 시간 직접 정하기: 시간 숫자를 누르면 분 입력칸이 나옴
+const tClampMin = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 600 ? n : 0; };
+function tCustomOpen(open) {
+  $("t-custom").hidden = !open; $("t-time").hidden = open;
+  if (open) { $("t-min").value = Math.round(timer.total / 60000); $("t-min").focus(); $("t-min").select(); }
+}
+$("t-time").addEventListener("click", () => { if (!timer.run) tCustomOpen(true); });
+$("t-cancel").addEventListener("click", () => tCustomOpen(false));
+const tCustomGo = () => {
+  const m = tClampMin($("t-min").value);
+  if (!m) { toast("1분에서 600분 사이로 적어 주세요."); return; }
+  tCustomOpen(false); tSet(m * 60000);
+};
+$("t-ok").addEventListener("click", tCustomGo);
+$("t-min").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); tCustomGo(); } if (e.key === "Escape") tCustomOpen(false); });
+
+// 자주 쓰는 시간 4개 (저장 칸 board/timer — 휴대폰·컴퓨터 같이 씀), ✎로 바꾸기
+const T_DEFAULT = [10, 40, 60, 120];
+var tEditing = false;
+const tPresets = () => {
+  const p = store.timer && Array.isArray(store.timer.presets) ? store.timer.presets.map(tClampMin).filter(Boolean) : [];
+  return p.length === 4 ? p : T_DEFAULT;
+};
+function renderPresets() {
+  const box = $("t-presets");
+  if (tEditing) {
+    const inputs = tPresets().map((m, i) => h("input", { type: "number", min: "1", max: "600", inputmode: "numeric", value: String(m), "aria-label": `자주 쓰는 시간 ${i + 1}(분)` }));
+    const saveBtn = h("button", { type: "button", class: "t-save", onclick: async () => {
+      const mins = inputs.map((x) => tClampMin(x.value));
+      if (mins.some((m) => !m)) { toast("1분에서 600분 사이로 적어 주세요."); return; }
+      tEditing = false;
+      if (!(await save("timer", { presets: mins }))) renderPresets();
+    } }, "저장");
+    const cancelBtn = h("button", { type: "button", onclick: () => { tEditing = false; renderPresets(); } }, "취소");
+    box.replaceChildren(...inputs, h("span", { class: "t-unit" }, "분"), saveBtn, cancelBtn);
+    $("t-edit").hidden = true;
+  } else {
+    box.replaceChildren(...tPresets().map((m) => h("button", { type: "button", "data-min": String(m) }, tLabel(m * 60000))));
+    $("t-edit").hidden = false;
+    tDraw();
+  }
+}
+$("t-edit").addEventListener("click", () => {
+  if (!db) { toast("이 화면에서는 저장할 수 없어요. claude.ai에서 열어 주세요."); return; }
+  tEditing = true; renderPresets();
+});
+renderPresets();
 if (timer.run) tTick = setInterval(tDraw, 250);
 tDraw();
 
