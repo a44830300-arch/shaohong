@@ -38,6 +38,12 @@ with sync_playwright() as p:
       m.render(); }""")
     pts = pg.evaluate("""() => { const m=[...__maps].find(x=>{const t=x.getTarget(); return (t.id||t)==='kmap'}); const pr=m.getView().getProjection(); const P={jeju:[126.52,33.50],seogwipo:[126.56,33.25],halla:[126.53,33.36],seongsan:[126.94,33.46]}; const o={}; for(const k in P){ o[k]=m.getPixelFromCoordinate(ol.proj.fromLonLat(P[k],pr)).map(v=>v*2);} return o; }""")
     json.dump(pts, open(os.path.join(OUT,'pts.json'),'w'))
+    # 발표시각 + 제주도 글 예보 저장 (summary.py·캡션용)
+    import re as _re
+    body = pg.inner_text('body')
+    mm = _re.search(r'발표시각\s*(\d+)년\s*(\d+)월\s*(\d+)일.*?(\d+:\d+)', body)
+    issued = f'{int(mm[2])}月{int(mm[3])}日 {mm[4]}' if mm else ''
+    json.dump({'issued': issued, 'issued_ko': mm[0] if mm else ''}, open(os.path.join(OUT, 'issued.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     seen, meta = set(), []
     for i in range(LIMIT):
         t = pg.input_value('.medm-player-time-value')

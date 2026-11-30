@@ -8,7 +8,14 @@ for f in os.listdir(OUTDIR):
     os.remove(os.path.join(OUTDIR, f))
 meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
 PT = json.load(open(os.path.join(SRC, 'pts.json')))
-DAYS = [('12/4','周五','无雨'),('12/5','周六','有雨'),('12/6','周日','有雨'),('12/7','周一','有雨'),('12/8','周二','凌晨雨后晴'),('12/9','周三','无雨')]
+# 매일 바뀌는 내용은 SRC/config.json에서 읽음 (없으면 11/29 예시값)
+CFG_PATH = os.path.join(SRC, 'config.json')
+CFG = json.load(open(CFG_PATH, encoding='utf-8')) if os.path.exists(CFG_PATH) else {}
+DAYS = [tuple(x) for x in CFG.get('days', [('12/4','周五','无雨'),('12/5','周六','有雨'),('12/6','周日','有雨'),('12/7','周一','有雨'),('12/8','周二','凌晨雨后晴'),('12/9','周三','无雨')])]
+TITLE = CFG.get('title', '济州岛 降水预报')
+RANGE = CFG.get('range', '12月4日 – 12月10日')
+ISSUED = CFG.get('issued', '11月29日 18:00')
+RAINY = lambda st: st not in ('无雨', '晴')
 
 FB = 'C:/Windows/Fonts/msyhbd.ttc'; FR = 'C:/Windows/Fonts/msyh.ttc'
 f = lambda p, s: ImageFont.truetype(p, s)
@@ -27,8 +34,8 @@ def label(t):
 
 def base(i, mp):
     im = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(im)
-    d.text((MX, 70), '济州岛 降水预报', font=f(FB, 64), fill=INK)
-    d.text((MX, 160), '12月4日 – 12月10日 · 每3~6小时一张', font=f(FR, 34), fill=SUB)
+    d.text((MX, 70), TITLE, font=f(FB, 64), fill=INK)
+    d.text((MX, 160), f'{RANGE} · 每3~6小时一张', font=f(FR, 34), fill=SUB)
     im.paste(mp, (MX, MY))
     d.rectangle((MX, MY, MX + MW, MY + MH), outline=(205, 200, 190), width=2)
     # 지명 (중국어)
@@ -52,20 +59,25 @@ def base(i, mp):
     d.rounded_rectangle((MX, py, MX + MW, py + 12), 6, fill=(225, 220, 210))
     d.rounded_rectangle((MX, py, MX + int(MW * (i + 1) / len(meta)), py + 12), 6, fill=BLUE)
     # 날짜별 요약
-    dy = py + 40; bw = (MW - 5 * 12) / 6
-    for j, (dd, ww, st) in enumerate(DAYS):
-        x0 = MX + j * (bw + 12); rain = st != '无雨'
-        d.rounded_rectangle((x0, dy, x0 + bw, dy + 150), 16, fill=(66, 151, 222) if rain else (255, 255, 255), outline=(205, 200, 190))
-        c = (255, 255, 255) if rain else INK
-        for k, (s, fn) in enumerate([(dd, f(FB, 34)), (ww, f(FR, 26)), (st, f(FB, 26 if len(st) < 4 else 21))]):
+    nd = len(DAYS); dy = py + 40; bw = (MW - (nd - 1) * 12) / nd
+    for j, day in enumerate(DAYS):
+        dd, ww, st = day[:3]
+        lv = day[3] if len(day) > 3 else (2 if RAINY(st) else 0)
+        x0 = MX + j * (bw + 12)
+        fill = [(255, 255, 255), (236, 246, 254), (66, 151, 222), (0, 110, 231)][lv]
+        d.rounded_rectangle((x0, dy, x0 + bw, dy + 150), 16, fill=fill, outline=(205, 200, 190))
+        c = (255, 255, 255) if lv >= 2 else INK
+        sz = 26 if len(st) < 4 else (22 if len(st) < 6 else 19)
+        while d.textlength(st, font=f(FB, sz)) > bw - 10 and sz > 14: sz -= 1
+        for k, (s, fn) in enumerate([(dd, f(FB, 34)), (ww, f(FR, 26)), (st, f(FB, sz))]):
             w = d.textlength(s, font=fn); d.text((x0 + (bw - w) / 2, dy + 12 + k * 44), s, font=fn, fill=c)
     # 범례
     ly = dy + 190; x = MX
-    for col, name in [((236, 246, 254), '无降水'), ((66, 151, 222), '雨'), ((139, 60, 231), '雪'), ((231, 178, 0), '雨夹雪'), ((248, 119, 0), '阵雨')]:
-        d.rounded_rectangle((x, ly, x + 34, ly + 34), 6, fill=col, outline=(180, 180, 180))
-        d.text((x + 46, ly - 4), name, font=f(FR, 32), fill=INK)
-        x += 46 + d.textlength(name, font=f(FR, 32)) + 44
-    d.text((MX, H - 70), '数据来源：韩国气象厅 中期预报（11月29日 18:00 发布）· 预报可能会变化', font=f(FR, 26), fill=SUB)
+    for col, name in [((255, 255, 255), '几乎不下 ≤20%'), ((236, 246, 254), '飘点雨 20-40%'), ((66, 151, 222), '有可能 40-70%'), ((0, 110, 231), '很可能 ≥70%')]:
+        d.rounded_rectangle((x, ly, x + 30, ly + 30), 6, fill=col, outline=(180, 180, 180))
+        d.text((x + 38, ly - 3), name, font=f(FR, 24), fill=INK)
+        x += 38 + d.textlength(name, font=f(FR, 24)) + 26
+    d.text((MX, H - 70), f'数据来源：韩国气象厅 中期预报（{ISSUED} 发布）· 预报可能会变化', font=f(FR, 26), fill=SUB)
     return im
 
 frames = []
