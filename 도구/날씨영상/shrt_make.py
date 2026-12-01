@@ -261,3 +261,12 @@ for pi, day in enumerate(PAGES, 1):
     p.stdin.close(); p.wait()
     shutil.move(tmp, mp4)
     print(f'{pi}/{len(PAGES)}', day, len(keys), '시간', n, 'frames ->', mp4, flush=True)
+
+# 제주라이브 게시글 = 비 영상들 + 맨 뒤 장에 분실물 안내 한 장 (2026-12-01 요청)
+# 원본: OneDrive\나들로그\샤오홍슈\분실물\분실물 안내 한 장.png (강정준비준이 이 파일을 바꾸면 다음부터 새 그림이 들어감)
+CARD = os.path.join(os.path.expanduser('~'), 'OneDrive', '나들로그', '샤오홍슈', '분실물', '분실물 안내 한 장.png')
+if not ONLY and not os.environ.get('PREVIEW') and os.path.exists(CARD):
+    for n_ in os.listdir(OUT):
+        if n_.endswith('_분실물안내.png'): os.remove(os.path.join(OUT, n_))
+    shutil.copyfile(CARD, os.path.join(OUT, f'{len(PAGES) + 1}_분실물안내.png'))
+    print('맨 뒤 장:', f'{len(PAGES) + 1}_분실물안내.png', flush=True)
