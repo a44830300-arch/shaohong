@@ -270,3 +270,22 @@ if not ONLY and not os.environ.get('PREVIEW') and os.path.exists(CARD):
         if n_.endswith('_분실물안내.png'): os.remove(os.path.join(OUT, n_))
     shutil.copyfile(CARD, os.path.join(OUT, f'{len(PAGES) + 1}_분실물안내.png'))
     print('맨 뒤 장:', f'{len(PAGES) + 1}_분실물안내.png', flush=True)
+
+# 합본: 샤오홍슈는 영상과 사진을 한 글에 같이 못 올림 → 비 영상들을 이어 붙이고 맨 끝에 분실물 안내 그림 6초 (2026-12-01 요청)
+if not ONLY and not os.environ.get('PREVIEW') and PAGES:
+    vids = [os.path.join(OUT, f'{pi}_제주_비올확률_{d:%m%d}.mp4') for pi, d in enumerate(PAGES, 1)]
+    has_card = os.path.exists(CARD)
+    cmd = [ff, '-y', '-loglevel', 'error']
+    for v_ in vids: cmd += ['-i', v_]
+    if has_card: cmd += ['-loop', '1', '-framerate', '30', '-t', '6', '-i', CARD]
+    n_in = len(vids) + (1 if has_card else 0)
+    flt = (f'[{len(vids)}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},format=yuv420p,setsar=1[c];' if has_card else '')
+    flt += ''.join(f'[{i}:v]' for i in range(len(vids))) + ('[c]' if has_card else '') + f'concat=n={n_in}:v=1:a=0[v]'
+    for n_ in os.listdir(OUT):
+        if n_.endswith('_합본.mp4'): os.remove(os.path.join(OUT, n_))
+    final = os.path.join(OUT, f'제주_비올확률_{PAGES[0]:%m%d}-{PAGES[-1]:%m%d}_합본.mp4')
+    tmp = os.path.join(tempfile.gettempdir(), f'shrt_{os.getpid()}_all.mp4')
+    subprocess.run(cmd + ['-filter_complex', flt, '-map', '[v]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18',
+                          '-preset', 'fast', '-r', '30', '-movflags', '+faststart', tmp], check=True)
+    shutil.move(tmp, final)
+    print('합본:', final, flush=True)
