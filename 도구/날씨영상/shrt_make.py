@@ -223,11 +223,7 @@ def frame(cardimg, v, t, kidx, nkey):
     bx, by = 48, LEGY + 54
     lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(lay).rounded_rectangle((bx, by, bx + w + 44, by + 62), 31, fill=(31, 41, 56, 215))
     im.alpha_composite(lay); d = ImageDraw.Draw(im); d.text((bx + 22, by + 6), s, font=fn, fill=(255, 255, 255))
-    py = H - 30
-    lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); dl = ImageDraw.Draw(lay)
-    dl.rounded_rectangle((48, py, W - 48, py + 10), 5, fill=(255, 255, 255, 90))
-    dl.rounded_rectangle((48, py, 48 + int((W - 96) * (kidx + 1) / nkey), py + 10), 5, fill=(255, 255, 255, 255))
-    im.alpha_composite(lay)
+    # 아래 진행 막대(일직선)는 뺌 (2026-12-01 요청)
     return im.convert('RGB')
 
 os.makedirs(OUT, exist_ok=True)
@@ -256,8 +252,7 @@ for pi, day in enumerate(PAGES, 1):
             for s in range(1, 9):
                 a = ease(s / 9); tt = t if a < 0.5 else t2
                 p.stdin.write(frame(cimg, v * (1 - a) + fields[k + 1] * a, tt, k if a < 0.5 else k + 1, len(keys)).tobytes()); n += 1
-        else:
-            for _ in range(41): p.stdin.write(fr.tobytes()); n += 1
+        # 그날 마지막 시간에서 멈추지 않고 바로 다음 날로 넘어감 (2026-12-01 요청, 전에는 41프레임 멈춤)
     p.stdin.close(); p.wait()
     shutil.move(tmp, mp4)
     print(f'{pi}/{len(PAGES)}', day, len(keys), '시간', n, 'frames ->', mp4, flush=True)
