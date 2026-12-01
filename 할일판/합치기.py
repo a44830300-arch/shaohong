@@ -40,8 +40,8 @@ shell_html = """
 <div id="fest-app"></div>
 <nav class="apptabs" role="tablist" aria-label="페이지">
   <button type="button" role="tab" data-tab="schedule"><span>🗓️</span>스케줄</button>
-  <button type="button" role="tab" data-tab="fest"><span>🎪</span>축제 날짜</button>
   <button type="button" role="tab" data-tab="xhs"><span>📮</span>샤오홍슈 작업목록</button>
+  <button type="button" role="tab" data-tab="fest"><span>🎪</span>축제 날짜</button>
 </nav>
 <script>
 /* 스케줄 페이지 (원본 할일판2/index.html) */
@@ -69,7 +69,7 @@ ROOT.innerHTML = %s + %s;
     window.scrollTo(0, 0);
     if (t === "schedule") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   };
-  const TABS = ["schedule", "fest", "xhs"];
+  const TABS = ["schedule", "xhs", "fest"];  // 🎪 축제 탭은 맨 오른쪽 (2026-12-01 요청)
   let t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
   if (!t) { try { t = localStorage.getItem("app-tab"); } catch {} }
   show(TABS.includes(t) ? t : "schedule");

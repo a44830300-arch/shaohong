@@ -742,8 +742,8 @@ document.addEventListener("visibilitychange", () => {
 <div id="fest-app"></div>
 <nav class="apptabs" role="tablist" aria-label="페이지">
   <button type="button" role="tab" data-tab="schedule"><span>🗓️</span>스케줄</button>
-  <button type="button" role="tab" data-tab="fest"><span>🎪</span>축제 날짜</button>
   <button type="button" role="tab" data-tab="xhs"><span>📮</span>샤오홍슈 작업목록</button>
+  <button type="button" role="tab" data-tab="fest"><span>🎪</span>축제 날짜</button>
 </nav>
 <script>
 /* 스케줄 페이지 (원본 할일판2/index.html) */
@@ -1365,7 +1365,7 @@ render(); // 불러오기 전에도 수업·고정표가 있는 노트 모양을
 (() => {
 const HOST = document.getElementById("fest-app");
 const ROOT = HOST.attachShadow({ mode: "open" });
-ROOT.innerHTML = "<style>*, *::before, *::after { box-sizing: border-box; }\n:host { display: block; min-height: 100vh; }\n[hidden] { display: none !important; }\n\n/* \ud83c\udfaa \ucd95\uc81c \ub0a0\uc9dc (2026-12-01 \uc694\uccad): \uac15\uc815\uc900\ube44\uc900\uc774 \uc9c1\uc811 \uccb4\ud5d8\ud574\uc57c \ud558\ub294 \ucd95\uc81c\ub97c \uc78a\uc9c0 \uc54a\uace0, \uc2dc\uae30\ub97c \ub193\uce58\uc9c0 \uc54a\uac8c.\n   \uac00\uc7a5 \uc911\uc694\ud55c \uac83 = \ud3ec\uc2a4\ud130 \u00b7 \uae30\uac04 \u00b7 \uc911\uc2ec\ub0b4\uc6a9 (2026-12-01 \uc694\uccad) \u2192 \uce74\ub4dc \ub9e8 \uc704\uc5d0 \ud06c\uac8c. \uc7a5\uc18c\u00b7\uc2dc\uac04\u00b7\uba54\ubaa8\ub294 \uc811\uc5b4 \ub460.\n   \ucd95\uc81c\ub294 \uac15\uc815\uc900\ube44\uc900\uc774 \ub123\uc740 \uac83\ub9cc(\ucc98\uc74c\uc5d4 11.30~12.20 \ucd95\uc81c\ub2ec\ub825 8\uac1c\ub97c \ud06c\ub9ac\ub9c1\uc774 \uc800\uc7a5 \uce78\uc5d0 \ub123\uc5b4 \ub460).\n   \uc800\uc7a5 \uce78: fest/list {items:[{id,name,zh,start,end,days,core,place,addr,time,prep,prepBy,prepDone,memo,plan,visited,visitedOn,poster}]}\n            fest/p-<id> {img: \"data:image/jpeg;base64,...\"} (\ud3ec\uc2a4\ud130, \ucd95\uc81c\ub9c8\ub2e4 \ub530\ub85c \u00b7 poster = \ubc14\ub010 \uc2dc\uac01)\n   \ub808\uc774\uc544\uc6c3: \uc694\uc57d \uc904 \u2192 \uc55e\uc73c\ub85c 5\uc8fc \ub0a0\uc9dc \ub9c9\ub300 \u2192 \uace7 \ub05d\ub098\ub294 \uc21c \uce74\ub4dc \u2192 \ub2e4\ub140\uc628/\ub193\uce5c \ucd95\uc81c(\uc811\uae30) \u2192 \ucd95\uc81c \ucd94\uac00 */\n:host {\n  --bg: #f6f7f5; --surface: #ffffff; --line: #dfe3de; --fg: #1f2622; --muted: #66706a;\n  --accent: #c2412d; --accent-soft: #fbe7e2; --warn: #b8620a; --warn-soft: #fdf0dc;\n  --pine: #2f7d5b; --pine-soft: #dff0e7; --bar: #9fc9b2; --bar-off: #eef1ed; --shade: rgba(20, 24, 22, .82);\n  --font-body: \"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", system-ui, sans-serif;\n  --font-num: \"IBM Plex Mono\", ui-monospace, Menlo, monospace;\n}\n@media (prefers-color-scheme: dark) { :host {\n  --bg: #151a17; --surface: #1d2420; --line: #2f3833; --fg: #e9eee9; --muted: #9aa59e;\n  --accent: #ff7a63; --accent-soft: #3d2420; --warn: #f0a24a; --warn-soft: #3a2c18;\n  --pine: #6cc79b; --pine-soft: #1d3329; --bar: #3f7a5d; --bar-off: #242c27; --shade: rgba(0, 0, 0, .86); color-scheme: dark } }\n:host([data-theme=\"dark\"]) {\n  --bg: #151a17; --surface: #1d2420; --line: #2f3833; --fg: #e9eee9; --muted: #9aa59e;\n  --accent: #ff7a63; --accent-soft: #3d2420; --warn: #f0a24a; --warn-soft: #3a2c18;\n  --pine: #6cc79b; --pine-soft: #1d3329; --bar: #3f7a5d; --bar-off: #242c27; --shade: rgba(0, 0, 0, .86); color-scheme: dark }\n* { box-sizing: border-box; }\n:host { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }\n[hidden] { display: none !important; }\n.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px; display: grid; gap: 24px; }\n.wrap > * { min-width: 0; }\nheader { display: grid; gap: 10px; }\nh1 { margin: 0; font-size: 26px; font-weight: 700; }\nh1 small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }\nh2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\nh2 small { font-weight: 500; color: var(--muted); font-size: 13px; }\nbutton, input, textarea { font: inherit; }\nbutton { cursor: pointer; touch-action: manipulation; }\n.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; }\n.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }\n.btn.pine { border-color: var(--pine); color: var(--pine); }\n.btn.danger { border-color: var(--accent); color: var(--accent); }\n.btn:focus-visible, input:focus-visible, textarea:focus-visible, .day:focus-visible, .poster:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n@media (hover: hover) { .btn:hover { border-color: var(--accent); } }\n\n/* \uc694\uc57d \uce69 */\n.chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); }\n.chip.red { background: var(--accent-soft); border-color: transparent; color: var(--accent); }\n.chip.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }\n.chip.pine { background: var(--pine-soft); border-color: transparent; color: var(--pine); }\n.chip b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }\n\n/* \uc55e\uc73c\ub85c 5\uc8fc \ub0a0\uc9dc \ub9c9\ub300 */\n.tl-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; }\n.tl { display: grid; grid-template-columns: 96px repeat(35, minmax(7px, 1fr)); row-gap: 5px; min-width: 330px; font-size: 12px; }\n.tl .wk { grid-column: span 7; color: var(--muted); font-family: var(--font-num); font-size: 11px; border-left: 1px solid var(--line); padding-left: 3px; }\n.tl .nm { grid-column: 1; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; font-weight: 600; }\n.tl .c { height: 18px; position: relative; }\n.tl .c.on { background: var(--bar); }\n.tl .c.on.red { background: var(--accent); opacity: .75; }\n.tl .c.mon { box-shadow: inset 1px 0 0 var(--line); }\n.tl .c.today::after { content: \"\"; position: absolute; inset: -3px 50% -3px auto; width: 2px; background: var(--fg); }\n.tl .c.plan::before { content: \"\"; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--fg); border: 2px solid var(--surface); z-index: 1; }\n.tl-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }\n.tl-key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; background: var(--bar); }\n.tl-key i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--fg); }\n.tl-key i.line { width: 2px; background: var(--fg); }\n\n/* \ucd95\uc81c \uce74\ub4dc: \ud3ec\uc2a4\ud130 | \uae30\uac04 \u00b7 \uc774\ub984 \u00b7 \uc911\uc2ec\ub0b4\uc6a9 */\n.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }\n@media (max-width: 420px) { .cards { grid-template-columns: 1fr; } }\n.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; min-width: 0; }\n.card.red { border: 2px solid var(--accent); }\n.card.warn { border: 2px solid var(--warn); }\n.hero { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: start; }\n.poster { display: block; width: 112px; aspect-ratio: 4 / 5; max-width: 100%; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: var(--bar-off); color: var(--muted); font-size: 12px; position: relative; }\n.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.poster .none { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 6px; line-height: 1.3; white-space: pre-line; }\n.head { display: grid; gap: 4px; min-width: 0; align-content: start; }\n.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }\n.badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--pine-soft); color: var(--pine); }\n.badge.red { background: var(--accent-soft); color: var(--accent); }\n.badge.warn { background: var(--warn-soft); color: var(--warn); }\n.badge.soon { background: var(--bar-off); color: var(--muted); }\n.period { font-size: 19px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }\n.period span { display: block; font-size: 13px; font-weight: 600; color: var(--pine); letter-spacing: 0; }\n.card h3 { margin: 0; font-size: 16px; line-height: 1.35; text-wrap: balance; }\n.card h3 small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }\n.left { font-size: 12px; color: var(--muted); }\n.left b { font-family: var(--font-num); color: var(--fg); font-variant-numeric: tabular-nums; }\n.core { font-size: 14px; line-height: 1.55; padding: 8px 10px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }\n.core b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }\n.prep { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; font-weight: 600; padding: 6px 8px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); cursor: pointer; }\n.prep.urgent { background: var(--accent-soft); color: var(--accent); }\n.prep.ok { background: var(--bg); color: var(--muted); font-weight: 500; text-decoration: line-through; }\n.prep input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }\n.plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }\n.plan input { padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 13px; }\n.plan .note { font-weight: 600; }\n.plan .note.red { color: var(--accent); }\n.plan .note.pine { color: var(--pine); }\ndetails.more summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }\n.meta { display: grid; gap: 2px; font-size: 13px; color: var(--muted); padding-top: 6px; }\n.meta div { overflow-wrap: anywhere; white-space: pre-wrap; }\n.acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--line); }\n.acts .btn:first-child { margin-right: auto; }\n.empty { color: var(--muted); font-size: 14px; padding: 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }\n\n/* \ub2e4\ub140\uc628\u00b7\ub193\uce5c \ucd95\uc81c */\ndetails.past { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }\ndetails.past > summary { cursor: pointer; font-weight: 700; }\n.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }\n.row:first-of-type { border-top: 0; }\n.row .grow { flex: 1; min-width: 0; }\n.row small { color: var(--muted); }\n\n/* \ucd94\uac00\u00b7\uace0\uce58\uae30 */\n.form { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }\n.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }\n.f { display: grid; gap: 4px; font-size: 13px; font-weight: 600; min-width: 0; }\n.f span { color: var(--muted); font-weight: 500; }\n.f input, .f textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-weight: 400; font-size: 14px; }\n.f textarea { min-height: 70px; resize: vertical; }\n.pick-poster { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }\n.pick-poster .poster { width: 80px; }\n.days { display: flex; flex-wrap: wrap; gap: 4px; }\n.day { width: 36px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-weight: 600; }\n.day[aria-pressed=\"true\"] { background: var(--pine); border-color: var(--pine); color: #fff; }\n.form .err { color: var(--accent); font-size: 13px; font-weight: 600; }\n\n/* \ud3ec\uc2a4\ud130 \ud06c\uac8c \ubcf4\uae30 */\n.zoom { position: fixed; inset: 0; z-index: 70; background: var(--shade); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; border: 0; width: 100%; }\n.zoom img { max-width: min(100%, 560px); max-height: 100%; border-radius: 10px; }\n.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; z-index: 60; max-width: calc(100% - 32px); }\n</style>" + "</head>\n<body>\n<div class=\"wrap\">\n  <header>\n    <h1>\ucd95\uc81c \ub0a0\uc9dc<small id=\"f-today\">\uc9c1\uc811 \uac00 \ubd10\uc57c \ud560 \ucd95\uc81c \u00b7 \ub193\uce58\uae30 \uc804\uc5d0</small></h1>\n    <div class=\"chips\" id=\"f-chips\"></div>\n  </header>\n  <section>\n    <h2>\uc55e\uc73c\ub85c 5\uc8fc</h2>\n    <div class=\"tl-box\"><div class=\"tl\" id=\"f-tl\"></div>\n      <div class=\"tl-key\"><span><i></i>\uc5ec\ub294 \ub0a0</span><span><i class=\"dot\"></i>\uac08 \ub0a0</span><span><i class=\"line\"></i>\uc624\ub298</span></div>\n    </div>\n  </section>\n  <section>\n    <h2>\uac00\uc57c \ud560 \ucd95\uc81c <small>\uae09\ud55c \uc21c \u00b7 \ud3ec\uc2a4\ud130\ub97c \ub204\ub974\uba74 \ud06c\uac8c \ubcf4\uc5ec\uc694</small></h2>\n    <div class=\"cards\" id=\"f-cards\"><div class=\"empty\">\ucd95\uc81c \ubaa9\ub85d\uc744 \ubd88\ub7ec\uc624\ub294 \uc911\uc774\uc5d0\uc694.</div></div>\n  </section>\n  <details class=\"past\"><summary id=\"f-done-sum\">\u2705 \ub2e4\ub140\uc628 \ucd95\uc81c</summary><div id=\"f-done\"></div></details>\n  <details class=\"past\"><summary id=\"f-miss-sum\">\ud83d\ude22 \ub193\uce5c \ucd95\uc81c</summary><div id=\"f-miss\"></div></details>\n  <section>\n    <button type=\"button\" class=\"btn primary\" id=\"f-open\">\uff0b \ucd95\uc81c \ucd94\uac00</button>\n    <form class=\"form\" id=\"f-form\" hidden>\n      <h2 id=\"f-form-title\" style=\"margin:0\">\ucd95\uc81c \ucd94\uac00</h2>\n      <div class=\"f\">\ud3ec\uc2a4\ud130 <span>(\uc0ac\uc9c4\u00b7\ucea1\ucc98\ub97c \uace0\ub974\uba74 \uc791\uac8c \uc904\uc5ec\uc11c \uc800\uc7a5\ud574\uc694)</span>\n        <div class=\"pick-poster\"><div class=\"poster\" id=\"f-pv\"><span class=\"none\">\ud3ec\uc2a4\ud130 \uc5c6\uc74c</span></div>\n          <input id=\"f-file\" type=\"file\" accept=\"image/*\">\n          <button type=\"button\" class=\"btn\" id=\"f-pv-clear\" hidden>\ud3ec\uc2a4\ud130 \ube7c\uae30</button></div>\n      </div>\n      <div class=\"grid2\">\n        <label class=\"f\">\ucd95\uc81c \uc774\ub984 *<input id=\"f-name\" maxlength=\"60\" placeholder=\"\uc608: \uc11c\uadc0\ud3ec \ubcc4\ube5b \uc0b0\ucc45\"></label>\n        <label class=\"f\">\uc911\uad6d\uc5b4 \uc774\ub984 <span>(\uc5c6\uc5b4\ub3c4 \ub3fc\uc694)</span><input id=\"f-zh\" maxlength=\"60\" placeholder=\"\uc608: \u897f\u5f52\u6d66\u661f\u5149\u6563\u6b65\"></label>\n        <label class=\"f\">\uc2dc\uc791 \ub0a0\uc9dc *<input id=\"f-start\" type=\"date\"></label>\n        <label class=\"f\">\ub05d \ub0a0\uc9dc *<input id=\"f-end\" type=\"date\"></label>\n      </div>\n      <div class=\"f\">\uc5ec\ub294 \uc694\uc77c <span>(\ub9e4\uc77c \ud558\uba74 \uace0\ub974\uc9c0 \ub9c8\uc138\uc694)</span><div class=\"days\" id=\"f-days\"></div></div>\n      <label class=\"f\">\uc911\uc2ec\ub0b4\uc6a9 <span>(\ubb34\uc2a8 \ucd95\uc81c\uc778\uc9c0, \uaf2d \ubcfc \uac83)</span><textarea id=\"f-core\" maxlength=\"400\" placeholder=\"\uc608: \uae08\u00b7\ud1a0 \ubc24 \uc2dc\ud2f0\ud22c\uc5b4 \ubc84\uc2a4\ub85c \uc11c\uadc0\ud3ec \uc57c\uacbd 4\uc2dc\uac04\"></textarea></label>\n      <div class=\"grid2\">\n        <label class=\"f\">\uc7a5\uc18c<input id=\"f-place\" maxlength=\"80\" placeholder=\"\uc608: \ud568\ub355\ud574\uc218\uc695\uc7a5\"></label>\n        <label class=\"f\">\uc8fc\uc18c<input id=\"f-addr\" maxlength=\"80\" placeholder=\"\uc608: \uc81c\uc8fc\uc2dc \uc870\ucc9c\uc74d \uc870\ud568\ud574\uc548\ub85c 525\"></label>\n        <label class=\"f\">\uc2dc\uac04<input id=\"f-time\" maxlength=\"80\" placeholder=\"\uc608: 17:00~21:00\"></label>\n        <label class=\"f\">\ubbf8\ub9ac \ud560 \uc77c <span>(\uc608\uc57d\u00b7\uc608\ub9e4\u00b7\uc0ac\uc804\ub4f1\ub85d)</span><input id=\"f-prep\" maxlength=\"80\" placeholder=\"\uc608: \ud45c \uc608\ub9e4\"></label>\n        <label class=\"f\">\ubbf8\ub9ac \ud560 \uc77c \ub9c8\uac10 <span>(\uc54c\uba74)</span><input id=\"f-prepby\" type=\"date\"></label>\n      </div>\n      <label class=\"f\">\uba54\ubaa8<textarea id=\"f-memo\" maxlength=\"300\" placeholder=\"\uc608: \ub0a0\uc528 \ub098\uc058\uba74 \uc6b4\ud589 \uc548 \ud568\"></textarea></label>\n      <div class=\"err\" id=\"f-err\" hidden></div>\n      <div class=\"acts\" style=\"border:0;padding:0\"><button type=\"submit\" class=\"btn primary\" id=\"f-save\">\uc800\uc7a5</button><button type=\"button\" class=\"btn\" id=\"f-cancel\">\ucde8\uc18c</button></div>\n    </form>\n  </section>\n  <button type=\"button\" class=\"zoom\" id=\"f-zoom\" hidden aria-label=\"\ud3ec\uc2a4\ud130 \ub2eb\uae30\"><img id=\"f-zoom-img\" alt=\"\"></button>\n  <div class=\"toast\" id=\"f-toast\" hidden></div>\n</div>";
+ROOT.innerHTML = "<style>*, *::before, *::after { box-sizing: border-box; }\n:host { display: block; min-height: 100vh; }\n[hidden] { display: none !important; }\n\n/* \ud83c\udfaa \ucd95\uc81c \ub0a0\uc9dc (2026-12-01 \uc694\uccad): \uac15\uc815\uc900\ube44\uc900\uc774 \uc9c1\uc811 \uccb4\ud5d8\ud574\uc57c \ud558\ub294 \ucd95\uc81c\ub97c \uc78a\uc9c0 \uc54a\uace0, \uc2dc\uae30\ub97c \ub193\uce58\uc9c0 \uc54a\uac8c.\n   \uac00\uc7a5 \uc911\uc694\ud55c \uac83 = \ud3ec\uc2a4\ud130 \u00b7 \uae30\uac04 \u00b7 \uc911\uc2ec\ub0b4\uc6a9 (2026-12-01 \uc694\uccad) \u2192 \uce74\ub4dc \ub9e8 \uc704\uc5d0 \ud06c\uac8c. \uc7a5\uc18c\u00b7\uc2dc\uac04\u00b7\uba54\ubaa8\ub294 \uc811\uc5b4 \ub460.\n   \ucd95\uc81c\ub294 \uac15\uc815\uc900\ube44\uc900\uc774 \ub123\uc740 \uac83\ub9cc(\ucc98\uc74c\uc5d4 11.30~12.20 \ucd95\uc81c\ub2ec\ub825 8\uac1c\ub97c \ud06c\ub9ac\ub9c1\uc774 \uc800\uc7a5 \uce78\uc5d0 \ub123\uc5b4 \ub460).\n   \uc800\uc7a5 \uce78: fest/list {items:[{id,name,zh,start,end,days,core,place,addr,time,prep,prepBy,prepDone,memo,plan,visited,visitedOn,poster}]}\n            fest/p-<id> {img: \"data:image/jpeg;base64,...\"} (\ud3ec\uc2a4\ud130, \ucd95\uc81c\ub9c8\ub2e4 \ub530\ub85c \u00b7 poster = \ubc14\ub010 \uc2dc\uac01)\n   \ub808\uc774\uc544\uc6c3: \uc694\uc57d \uc904 \u2192 \uc55e\uc73c\ub85c 5\uc8fc \ub0a0\uc9dc \ub9c9\ub300 \u2192 \uace7 \ub05d\ub098\ub294 \uc21c \uce74\ub4dc \u2192 \ub2e4\ub140\uc628/\ub193\uce5c \ucd95\uc81c(\uc811\uae30) \u2192 \ucd95\uc81c \ucd94\uac00 */\n:host {\n  --bg: #f6f7f5; --surface: #ffffff; --line: #dfe3de; --fg: #1f2622; --muted: #66706a;\n  --accent: #c2412d; --accent-soft: #fbe7e2; --warn: #b8620a; --warn-soft: #fdf0dc;\n  --pine: #2f7d5b; --pine-soft: #dff0e7; --bar: #9fc9b2; --bar-off: #eef1ed; --shade: rgba(20, 24, 22, .82);\n  --land: #e7efe6; --land-line: #c3d3c4;\n  --font-body: \"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", system-ui, sans-serif;\n  --font-num: \"IBM Plex Mono\", ui-monospace, Menlo, monospace;\n}\n@media (prefers-color-scheme: dark) { :host {\n  --bg: #151a17; --surface: #1d2420; --line: #2f3833; --fg: #e9eee9; --muted: #9aa59e;\n  --accent: #ff7a63; --accent-soft: #3d2420; --warn: #f0a24a; --warn-soft: #3a2c18;\n  --pine: #6cc79b; --pine-soft: #1d3329; --bar: #3f7a5d; --bar-off: #242c27; --shade: rgba(0, 0, 0, .86); --land: #26322b; --land-line: #3a4a40; color-scheme: dark } }\n:host([data-theme=\"dark\"]) {\n  --bg: #151a17; --surface: #1d2420; --line: #2f3833; --fg: #e9eee9; --muted: #9aa59e;\n  --accent: #ff7a63; --accent-soft: #3d2420; --warn: #f0a24a; --warn-soft: #3a2c18;\n  --pine: #6cc79b; --pine-soft: #1d3329; --bar: #3f7a5d; --bar-off: #242c27; --shade: rgba(0, 0, 0, .86); --land: #26322b; --land-line: #3a4a40; color-scheme: dark }\n* { box-sizing: border-box; }\n:host { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }\n[hidden] { display: none !important; }\n.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px; display: grid; gap: 24px; }\n.wrap > * { min-width: 0; }\nheader { display: grid; gap: 10px; }\nh1 { margin: 0; font-size: 26px; font-weight: 700; }\nh1 small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }\nh2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\nh2 small { font-weight: 500; color: var(--muted); font-size: 13px; }\nbutton, input, textarea { font: inherit; }\nbutton { cursor: pointer; touch-action: manipulation; }\n.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; }\n.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }\n.btn.pine { border-color: var(--pine); color: var(--pine); }\n.btn.danger { border-color: var(--accent); color: var(--accent); }\n.btn:focus-visible, input:focus-visible, textarea:focus-visible, .day:focus-visible, .poster:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n@media (hover: hover) { .btn:hover { border-color: var(--accent); } }\n\n/* \uc694\uc57d \uce69 */\n.chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); }\n.chip.red { background: var(--accent-soft); border-color: transparent; color: var(--accent); }\n.chip.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }\n.chip.pine { background: var(--pine-soft); border-color: transparent; color: var(--pine); }\n.chip b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }\n\n/* \uc55e\uc73c\ub85c 5\uc8fc \ub0a0\uc9dc \ub9c9\ub300 */\n.tl-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; }\n.tl { display: grid; grid-template-columns: 96px repeat(35, minmax(7px, 1fr)) 92px; row-gap: 5px; min-width: 430px; font-size: 12px; }\n/* \ub05d\ub098\ub294 \ub0a0 (2026-12-01 \uc694\uccad: \uadf8\ub798\ud504\uc5d0 \ub05d\ub098\ub294 \ub0a0\uc744 \uc798 \ubcf4\uc774\uac8c) \u2192 \ub9c9\ub300 \ub05d\uc744 \uc9c4\ud558\uac8c + \uc624\ub978\ucabd \uce78\uc5d0 \ub0a0\uc9dc */\n.tl .c.end { background: var(--pine); border-radius: 0 5px 5px 0; box-shadow: inset -3px 0 0 var(--fg); }\n.tl .c.end.red { background: var(--accent); opacity: 1; }\n.tl .c.more { border-radius: 0 5px 5px 0; }\n.tl .endl { grid-column: 37; padding-left: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; align-self: center; font-variant-numeric: tabular-nums; }\n.tl .endl small { font-weight: 600; color: var(--muted); margin-left: 3px; }\n.tl .endl.red, .tl .endl.red small { color: var(--accent); }\n.tl .endl.warn, .tl .endl.warn small { color: var(--warn); }\n.tl .endl.head { color: var(--muted); font-size: 11px; font-weight: 600; }\n.tl .wk { grid-column: span 7; color: var(--muted); font-family: var(--font-num); font-size: 11px; border-left: 1px solid var(--line); padding-left: 3px; }\n.tl .nm { grid-column: 1; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; font-weight: 600; }\n.tl .c { height: 18px; position: relative; }\n.tl .c.on { background: var(--bar); }\n.tl .c.on.red { background: var(--accent); opacity: .75; }\n.tl .c.mon { box-shadow: inset 1px 0 0 var(--line); }\n.tl .c.today::after { content: \"\"; position: absolute; inset: -3px 50% -3px auto; width: 2px; background: var(--fg); }\n.tl .c.plan::before { content: \"\"; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--fg); border: 2px solid var(--surface); z-index: 1; }\n.tl-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }\n.tl-key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; background: var(--bar); }\n.tl-key i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--fg); }\n.tl-key i.line { width: 2px; background: var(--fg); }\n.tl-key i.end { background: var(--pine); border-radius: 0 4px 4px 0; box-shadow: inset -3px 0 0 var(--fg); }\n\n/* \uc9c0\ub3c4 (2026-12-01 \uc694\uccad: \ucd95\uc81c\uac00 \uc5b4\ub514\uc11c \ud558\ub294\uc9c0) */\n.map-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }\n.map-box svg { display: block; width: 100%; max-width: 680px; margin: 0 auto; height: auto; }\n.map-box .pinlbl { cursor: pointer; }\n.map-box .land { fill: var(--land); stroke: var(--land-line); stroke-width: 3; stroke-linejoin: round; }\n.map-box .lbl { fill: var(--muted); font: 600 22px var(--font-body); }\n.map-box .pin { cursor: pointer; }\n.map-box .pin circle { stroke: var(--surface); stroke-width: 3; }\n.map-box .pin text { font: 700 17px var(--font-num); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }\n.map-box .pinlbl, .map-box .pin .nm { font: 600 18px var(--font-body); fill: var(--fg); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }\n.map-box .pin.new circle { fill: var(--surface); stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 4 3; }\n.map-box .pin.new text { fill: var(--muted); }\n.map-box .pin:focus-visible circle { stroke: var(--fg); stroke-width: 4; }\n.map-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }\n.map-foot label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--fg); cursor: pointer; }\n.map-foot i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }\n.card.flash { outline: 3px solid var(--accent); outline-offset: 2px; }\n.num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--pine); color: #fff; font: 700 12px var(--font-num); }\n.num.red { background: var(--accent); } .num.warn { background: var(--warn); }\n.links { display: flex; flex-wrap: wrap; gap: 6px; }\n.links a { font-size: 13px; font-weight: 600; color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; background: var(--surface); }\n.links a.home { border-color: var(--pine); color: var(--pine); }\n@media (hover: hover) { .links a:hover { border-color: var(--accent); } }\n\n/* \ube44\uc9d3\uc81c\uc8fc \uc0c8 \ucd95\uc81c (2026-12-01 \uc694\uccad: \ub9e4\uc8fc \uc77c\u00b7\ubaa9 \uc790\ub3d9\uc73c\ub85c \ub4e4\uc5b4\uc634 \u2192 \uac08 \uac83\ub9cc \ub0a8\uae30\uae30) */\ndetails.newbox { background: var(--surface); border: 2px solid var(--warn); border-radius: 12px; padding: 10px 14px; }\ndetails.newbox > summary { cursor: pointer; font-weight: 700; font-size: 16px; }\ndetails.newbox > summary small { font-weight: 500; color: var(--muted); font-size: 13px; }\n.nrow { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }\n.nrow:first-of-type { border-top: 0; }\n.nrow .poster { width: 64px; }\n.nrow .poster .none { font-size: 11px; }\n.nbody { display: grid; gap: 4px; min-width: 0; }\n.nbody b { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }\n.nbody .sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }\n.nbody .sub strong { color: var(--fg); font-variant-numeric: tabular-nums; }\n.nbody .sub strong.red { color: var(--accent); }\n.nbody .desc { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }\n.nacts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }\n.newtop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0 8px; font-size: 13px; color: var(--muted); }\n.newtop .btn { margin-left: auto; }\n@media (max-width: 600px) {\n  .map-box .pinlbl, .map-box .pin .nm { font-size: 30px; stroke-width: 7px; }\n  .map-box .lbl { font-size: 30px; }\n  .map-box .pin text { font-size: 24px; }\n  .map-box .pin circle { r: 21px; }\n  .map-box .pin.new circle { r: 13px; }\n}\n@media (max-width: 480px) {\n  .tl { grid-template-columns: 64px repeat(35, minmax(5px, 1fr)) 80px; min-width: 0; }\n  .tl .endl { padding-left: 5px; font-size: 11px; }\n  .tl .wk { font-size: 9px; letter-spacing: -.04em; padding-left: 1px; }\n  .tl .endl small { display: block; margin: 0; }\n}\n.mini-map { max-width: 360px; cursor: crosshair; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }\n\n/* \ucd95\uc81c \uce74\ub4dc: \ud3ec\uc2a4\ud130 | \uae30\uac04 \u00b7 \uc774\ub984 \u00b7 \uc911\uc2ec\ub0b4\uc6a9 */\n.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }\n@media (max-width: 420px) { .cards { grid-template-columns: 1fr; } }\n.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; min-width: 0; }\n.card.red { border: 2px solid var(--accent); }\n.card.warn { border: 2px solid var(--warn); }\n.hero { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: start; }\n.poster { display: block; width: 112px; aspect-ratio: 4 / 5; max-width: 100%; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: var(--bar-off); color: var(--muted); font-size: 12px; position: relative; }\n.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.poster .none { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 6px; line-height: 1.3; white-space: pre-line; }\n.head { display: grid; gap: 4px; min-width: 0; align-content: start; }\n.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }\n.badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--pine-soft); color: var(--pine); }\n.badge.red { background: var(--accent-soft); color: var(--accent); }\n.badge.warn { background: var(--warn-soft); color: var(--warn); }\n.badge.soon { background: var(--bar-off); color: var(--muted); }\n.period { font-size: 19px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }\n.period span { display: block; font-size: 13px; font-weight: 600; color: var(--pine); letter-spacing: 0; }\n.card h3 { margin: 0; font-size: 16px; line-height: 1.35; text-wrap: balance; }\n.card h3 small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }\n.left { font-size: 12px; color: var(--muted); }\n.left b { font-family: var(--font-num); color: var(--fg); font-variant-numeric: tabular-nums; }\n.core { font-size: 14px; line-height: 1.55; padding: 8px 10px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }\n.core b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }\n.prep { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; font-weight: 600; padding: 6px 8px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); cursor: pointer; }\n.prep.urgent { background: var(--accent-soft); color: var(--accent); }\n.prep.ok { background: var(--bg); color: var(--muted); font-weight: 500; text-decoration: line-through; }\n.prep input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }\n.plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }\n.plan input { padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 13px; }\n.plan .note { font-weight: 600; }\n.plan .note.red { color: var(--accent); }\n.plan .note.pine { color: var(--pine); }\ndetails.more summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }\n.meta { display: grid; gap: 2px; font-size: 13px; color: var(--muted); padding-top: 6px; }\n.meta div { overflow-wrap: anywhere; white-space: pre-wrap; }\n.acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--line); }\n.acts .btn:first-child { margin-right: auto; }\n.empty { color: var(--muted); font-size: 14px; padding: 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }\n\n/* \ub2e4\ub140\uc628\u00b7\ub193\uce5c \ucd95\uc81c */\ndetails.past { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }\ndetails.past > summary { cursor: pointer; font-weight: 700; }\n.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }\n.row:first-of-type { border-top: 0; }\n.row .grow { flex: 1; min-width: 0; }\n.row small { color: var(--muted); }\n\n/* \ucd94\uac00\u00b7\uace0\uce58\uae30 */\n.form { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }\n.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }\n.f { display: grid; gap: 4px; font-size: 13px; font-weight: 600; min-width: 0; }\n.f span { color: var(--muted); font-weight: 500; }\n.f input, .f textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-weight: 400; font-size: 14px; }\n.f textarea { min-height: 70px; resize: vertical; }\n.pick-poster { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }\n.pick-poster .poster { width: 80px; }\n.days { display: flex; flex-wrap: wrap; gap: 4px; }\n.day { width: 36px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-weight: 600; }\n.day[aria-pressed=\"true\"] { background: var(--pine); border-color: var(--pine); color: #fff; }\n.form .err { color: var(--accent); font-size: 13px; font-weight: 600; }\n\n/* \ud3ec\uc2a4\ud130 \ud06c\uac8c \ubcf4\uae30 */\n.zoom { position: fixed; inset: 0; z-index: 70; background: var(--shade); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; border: 0; width: 100%; }\n.zoom img { max-width: min(100%, 560px); max-height: 100%; border-radius: 10px; }\n.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; z-index: 60; max-width: calc(100% - 32px); }\n</style>" + "</head>\n<body>\n<div class=\"wrap\">\n  <header>\n    <h1>\ucd95\uc81c \ub0a0\uc9dc<small id=\"f-today\">\uc9c1\uc811 \uac00 \ubd10\uc57c \ud560 \ucd95\uc81c \u00b7 \ub193\uce58\uae30 \uc804\uc5d0</small></h1>\n    <div class=\"chips\" id=\"f-chips\"></div>\n  </header>\n  <details class=\"newbox\" id=\"f-newbox\" open hidden><summary id=\"f-new-sum\">\ud83c\udd95 \ube44\uc9d3\uc81c\uc8fc \uc0c8 \ucd95\uc81c</summary>\n    <div class=\"newtop\"><span>\ub9e4\uc8fc \uc77c\u00b7\ubaa9 \ube44\uc9d3\uc81c\uc8fc\uc5d0\uc11c \uc0c8\ub85c \uc62c\ub77c\uc628 \ucd95\uc81c\uc608\uc694. \uac08 \uac70\uba74 \u2b50 \uac08\ub798\uc694, \uc544\ub2c8\uba74 \u2715 \uc548 \uac08\ub798\uc694.</span><span id=\"f-new-all\"></span></div>\n    <div id=\"f-new\"></div>\n  </details>\n  <section>\n    <h2>\uc55e\uc73c\ub85c 5\uc8fc <small>\u00b7 \ub9c9\ub300 \ub05d \uc9c4\ud55c \uce78 = \ub05d\ub098\ub294 \ub0a0</small></h2>\n    <div class=\"tl-box\"><div class=\"tl\" id=\"f-tl\"></div>\n      <div class=\"tl-key\"><span><i></i>\uc5ec\ub294 \ub0a0</span><span><i class=\"end\"></i>\ub05d\ub098\ub294 \ub0a0</span><span><i class=\"dot\"></i>\uac08 \ub0a0</span><span><i class=\"line\"></i>\uc624\ub298</span></div>\n    </div>\n  </section>\n  <section>\n    <h2>\uc5b4\ub514\uc11c \ud558\ub098\uc694 <small>\u00b7 \ubc88\ud638\ub97c \ub204\ub974\uba74 \uadf8 \ucd95\uc81c\ub85c \uac00\uc694</small></h2>\n    <div class=\"map-box\"><svg id=\"f-map\" viewBox=\"40 50 940 545\" role=\"img\" aria-label=\"\uc81c\uc8fc \ucd95\uc81c \uc704\uce58 \uc9c0\ub3c4\"></svg>\n      <div class=\"map-foot\"><span><i style=\"background:var(--accent)\"></i>\uc11c\ub458\ub7ec\uc694</span><span><i style=\"background:var(--warn)\"></i>\uace7 \ub05d\ub0a8</span><span><i style=\"background:var(--pine)\"></i>\uc5ec\uc720</span>\n        <label id=\"f-map-new-l\" hidden><input type=\"checkbox\" id=\"f-map-new\"> \ud83c\udd95 \uc0c8 \ucd95\uc81c\ub3c4 \ubcf4\uae30</label><span id=\"f-map-none\"></span></div>\n    </div>\n  </section>\n  <section>\n    <h2>\uac00\uc57c \ud560 \ucd95\uc81c <small>\uae09\ud55c \uc21c \u00b7 \ud3ec\uc2a4\ud130\ub97c \ub204\ub974\uba74 \ud06c\uac8c \ubcf4\uc5ec\uc694</small></h2>\n    <div class=\"cards\" id=\"f-cards\"><div class=\"empty\">\ucd95\uc81c \ubaa9\ub85d\uc744 \ubd88\ub7ec\uc624\ub294 \uc911\uc774\uc5d0\uc694.</div></div>\n  </section>\n  <details class=\"past\"><summary id=\"f-done-sum\">\u2705 \ub2e4\ub140\uc628 \ucd95\uc81c</summary><div id=\"f-done\"></div></details>\n  <details class=\"past\"><summary id=\"f-miss-sum\">\ud83d\ude22 \ub193\uce5c \ucd95\uc81c</summary><div id=\"f-miss\"></div></details>\n  <section>\n    <button type=\"button\" class=\"btn primary\" id=\"f-open\">\uff0b \ucd95\uc81c \ucd94\uac00</button>\n    <form class=\"form\" id=\"f-form\" hidden>\n      <h2 id=\"f-form-title\" style=\"margin:0\">\ucd95\uc81c \ucd94\uac00</h2>\n      <div class=\"f\">\ud3ec\uc2a4\ud130 <span>(\uc0ac\uc9c4\u00b7\ucea1\ucc98\ub97c \uace0\ub974\uba74 \uc791\uac8c \uc904\uc5ec\uc11c \uc800\uc7a5\ud574\uc694)</span>\n        <div class=\"pick-poster\"><div class=\"poster\" id=\"f-pv\"><span class=\"none\">\ud3ec\uc2a4\ud130 \uc5c6\uc74c</span></div>\n          <input id=\"f-file\" type=\"file\" accept=\"image/*\">\n          <button type=\"button\" class=\"btn\" id=\"f-pv-clear\" hidden>\ud3ec\uc2a4\ud130 \ube7c\uae30</button></div>\n      </div>\n      <div class=\"grid2\">\n        <label class=\"f\">\ucd95\uc81c \uc774\ub984 *<input id=\"f-name\" maxlength=\"60\" placeholder=\"\uc608: \uc11c\uadc0\ud3ec \ubcc4\ube5b \uc0b0\ucc45\"></label>\n        <label class=\"f\">\uc911\uad6d\uc5b4 \uc774\ub984 <span>(\uc5c6\uc5b4\ub3c4 \ub3fc\uc694)</span><input id=\"f-zh\" maxlength=\"60\" placeholder=\"\uc608: \u897f\u5f52\u6d66\u661f\u5149\u6563\u6b65\"></label>\n        <label class=\"f\">\uc2dc\uc791 \ub0a0\uc9dc *<input id=\"f-start\" type=\"date\"></label>\n        <label class=\"f\">\ub05d \ub0a0\uc9dc *<input id=\"f-end\" type=\"date\"></label>\n      </div>\n      <div class=\"f\">\uc5ec\ub294 \uc694\uc77c <span>(\ub9e4\uc77c \ud558\uba74 \uace0\ub974\uc9c0 \ub9c8\uc138\uc694)</span><div class=\"days\" id=\"f-days\"></div></div>\n      <label class=\"f\">\uc911\uc2ec\ub0b4\uc6a9 <span>(\ubb34\uc2a8 \ucd95\uc81c\uc778\uc9c0, \uaf2d \ubcfc \uac83)</span><textarea id=\"f-core\" maxlength=\"400\" placeholder=\"\uc608: \uae08\u00b7\ud1a0 \ubc24 \uc2dc\ud2f0\ud22c\uc5b4 \ubc84\uc2a4\ub85c \uc11c\uadc0\ud3ec \uc57c\uacbd 4\uc2dc\uac04\"></textarea></label>\n      <div class=\"grid2\">\n        <label class=\"f\">\uc7a5\uc18c<input id=\"f-place\" maxlength=\"80\" placeholder=\"\uc608: \ud568\ub355\ud574\uc218\uc695\uc7a5\"></label>\n        <label class=\"f\">\uc8fc\uc18c<input id=\"f-addr\" maxlength=\"80\" placeholder=\"\uc608: \uc81c\uc8fc\uc2dc \uc870\ucc9c\uc74d \uc870\ud568\ud574\uc548\ub85c 525\"></label>\n        <label class=\"f\">\uc2dc\uac04<input id=\"f-time\" maxlength=\"80\" placeholder=\"\uc608: 17:00~21:00\"></label>\n        <label class=\"f\">\ubbf8\ub9ac \ud560 \uc77c <span>(\uc608\uc57d\u00b7\uc608\ub9e4\u00b7\uc0ac\uc804\ub4f1\ub85d)</span><input id=\"f-prep\" maxlength=\"80\" placeholder=\"\uc608: \ud45c \uc608\ub9e4\"></label>\n        <label class=\"f\">\ubbf8\ub9ac \ud560 \uc77c \ub9c8\uac10 <span>(\uc54c\uba74)</span><input id=\"f-prepby\" type=\"date\"></label>\n      </div>\n      <label class=\"f\">\uba54\ubaa8<textarea id=\"f-memo\" maxlength=\"300\" placeholder=\"\uc608: \ub0a0\uc528 \ub098\uc058\uba74 \uc6b4\ud589 \uc548 \ud568\"></textarea></label>\n      <label class=\"f\">\ud589\uc0ac \ud648\ud398\uc774\uc9c0 <span>(\uc788\uc73c\uba74)</span><input id=\"f-link\" type=\"url\" maxlength=\"300\" placeholder=\"https://...\"></label>\n      <div class=\"f\">\uc9c0\ub3c4 \uc704\uce58 <span id=\"f-pos-note\">(\uc9c0\ub3c4\uc5d0\uc11c \uadf8 \uc7a5\uc18c\ub97c \ub20c\ub7ec \uc8fc\uc138\uc694)</span>\n        <svg class=\"mini-map\" id=\"f-pick\" viewBox=\"40 50 940 545\" role=\"img\" aria-label=\"\uc704\uce58 \uace0\ub974\uae30 \uc9c0\ub3c4\"></svg>\n        <div><button type=\"button\" class=\"btn\" id=\"f-pos-clear\" hidden>\uc704\uce58 \ube7c\uae30</button></div></div>\n      <div class=\"err\" id=\"f-err\" hidden></div>\n      <div class=\"acts\" style=\"border:0;padding:0\"><button type=\"submit\" class=\"btn primary\" id=\"f-save\">\uc800\uc7a5</button><button type=\"button\" class=\"btn\" id=\"f-cancel\">\ucde8\uc18c</button></div>\n    </form>\n  </section>\n  <button type=\"button\" class=\"zoom\" id=\"f-zoom\" hidden aria-label=\"\ud3ec\uc2a4\ud130 \ub2eb\uae30\"><img id=\"f-zoom-img\" alt=\"\"></button>\n  <div class=\"toast\" id=\"f-toast\" hidden></div>\n</div>";
 
 const $ = (id) => ROOT.getElementById(id);
 function h(tag, attrs, ...kids) {
@@ -1395,6 +1395,37 @@ const isOpen = (f, d) => !(f.days && f.days.length) || f.days.includes(d.getDay(
 function openDays(f, from, to) { const out = []; for (let d = from; d <= to; d = addD(d, 1)) if (isOpen(f, d)) out.push(d); return out; }
 const dayText = (f) => (f.days && f.days.length ? [...f.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((i) => WD[i]).join("·") + "만" : "");
 const newId = () => Math.random().toString(36).slice(2, 10);
+
+// ---------- 지도 (제주 해안선: Natural Earth 10m, 2026-12-01) ----------
+const NS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+const ISLAND = "M940 189 L948 207 L944 211 L932 216 L924 225 L924 231 L932 245 L932 251 L928 258 L920 272 L916 276 L896 299 L860 328 L848 355 L832 384 L828 395 L824 413 L796 415 L784 420 L756 418 L712 451 L600 474 L564 505 L516 514 L468 510 L412 521 L364 508 L260 508 L228 523 L208 559 L188 562 L172 553 L144 512 L112 501 L80 467 L68 424 L88 371 L108 337 L116 326 L156 303 L188 245 L220 238 L232 207 L284 189 L400 157 L428 132 L536 121 L608 90 L628 94 L716 78 L768 74 L804 81 L816 101 L832 112 L888 135 L904 150 L912 191 L924 207 L928 200 L936 195 L940 189Z";
+const proj = (lat, lng) => [(lng - 126.10) * 1111.2, (33.62 - lat) * 1330.6];
+const unproj = (x, y) => [Math.round((33.62 - y / 1330.6) * 1e5) / 1e5, Math.round((126.10 + x / 1111.2) * 1e5) / 1e5];
+const hasPos = (f) => typeof f.lat === "number" && typeof f.lng === "number";
+function baseMap(svg) {
+  const [hx, hy] = proj(33.362, 126.533);
+  svg.replaceChildren(
+    sv("path", { class: "land", d: ISLAND }),
+    sv("path", { d: `M${hx - 13} ${hy + 9} L${hx} ${hy - 12} L${hx + 13} ${hy + 9} Z`, fill: "var(--land-line)" }),
+    sv("text", { class: "lbl", x: hx + 18, y: hy + 8 }, "한라산"),
+    sv("text", { class: "lbl", x: 455, y: 112 }, "제주시"),
+    sv("text", { class: "lbl", x: 560, y: 560 }, "서귀포"));
+}
+const vjUrl = (f) => "https://www.visitjeju.net/kr/detail/view?contentsid=" + encodeURIComponent(f.vj);
+function linkRow(f) {
+  const a = [];
+  if (f.link) a.push(h("a", { class: "home", href: f.link, target: "_blank", rel: "noopener" }, "🔗 행사 홈페이지"));
+  if (f.vj) a.push(h("a", { href: vjUrl(f), target: "_blank", rel: "noopener" }, "비짓제주 소개"));
+  const q = f.addr || f.place;
+  if (q) a.push(h("a", { href: "https://map.naver.com/p/search/" + encodeURIComponent(q.replace(/\(.*?\)/g, "").split("·")[0].trim()), target: "_blank", rel: "noopener" }, "🧭 길찾기"));
+  return a.length ? h("div", { class: "links" }, ...a) : null;
+}
 
 // ---------- 상태 계산: 얼마나 급한지 ----------
 function info(f, t) {
@@ -1456,15 +1487,18 @@ const shrink = (file) => new Promise((res, rej) => {
 });
 
 // ---------- 그리기 ----------
+let mapNew = false;
 function render() {
   const t = today0();
   $("f-today").textContent = "오늘 " + md(t) + " · 직접 가 봐야 할 축제를 놓치지 않게";
   const items = list || [];
   items.forEach(wantPoster);
-  const rows = items.map((f) => ({ f, i: info(f, t) }));
+  const rows = items.filter((f) => !f.isNew).map((f) => ({ f, i: info(f, t) }));
+  const fresh = items.filter((f) => f.isNew).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : a.start < b.start ? -1 : 1));
   const active = rows.filter((r) => r.i.kind === "now" || r.i.kind === "soon");
   const W = { red: 0, warn: 1, ok: 2 };
   active.sort((a, b) => W[a.i.level] - W[b.i.level] || a.i.e - b.i.e || a.i.s - b.i.s);
+  active.forEach((r, k) => (r.n = k + 1));
   const done = rows.filter((r) => r.i.kind === "done");
   const missed = rows.filter((r) => r.i.kind === "missed");
 
@@ -1472,33 +1506,83 @@ function render() {
   const red = active.filter((r) => r.i.level === "red").length;
   const noPlan = active.filter((r) => !r.i.planOk && r.i.level !== "ok").length;
   const prep = active.filter((r) => r.i.prepDue).length;
-  $("f-chips").replaceChildren(
+  $("f-chips").replaceChildren(...[
+    fresh.length ? h("span", { class: "chip warn" }, "🆕 새 축제 ", h("b", null, fresh.length)) : null,
     red ? h("span", { class: "chip red" }, "🚨 서둘러요 ", h("b", null, red)) : null,
     noPlan ? h("span", { class: "chip warn" }, "📅 갈 날 안 정함 ", h("b", null, noPlan)) : null,
     prep ? h("span", { class: "chip warn" }, "⚠️ 미리 할 일 ", h("b", null, prep)) : null,
-    h("span", { class: "chip pine" }, "✅ 다녀옴 ", h("b", null, done.length + "/" + items.length)),
-  );
+    h("span", { class: "chip pine" }, "✅ 다녀옴 ", h("b", null, done.length + "/" + rows.length)),
+  ].filter(Boolean));
 
-  // 앞으로 5주 막대
+  // 비짓제주 새 축제
+  $("f-newbox").hidden = !fresh.length;
+  $("f-new-sum").replaceChildren("🆕 비짓제주 새 축제 (" + fresh.length + ") ", h("small", null, "· 갈지 안 갈지 골라 주세요"));
+  $("f-new").replaceChildren(...fresh.map((f) => newRow(f, t)));
+  $("f-new-all").replaceChildren(fresh.length > 1 ? armBtn("남은 " + fresh.length + "개 모두 안 갈래요", "한 번 더 누르면 " + fresh.length + "개를 지워요", () => {
+    const ids = new Set(fresh.map((f) => f.id));
+    save(list.filter((x) => !ids.has(x.id))).then((ok) => { if (ok) fresh.forEach(dropPoster); });
+    toast("새 축제 " + ids.size + "개를 지웠어요.");
+  }) : "");
+
+  // 앞으로 5주 막대 (끝나는 날 = 진한 칸 + 오른쪽 날짜)
   const mon = addD(t, -((t.getDay() + 6) % 7));
   const tl = [h("div", { class: "nm" }, "")];
   for (let w = 0; w < 5; w++) tl.push(h("div", { class: "wk" }, md(addD(mon, w * 7)).replace(/ \(.\)/, "") + "~"));
+  tl.push(h("div", { class: "endl head" }, "끝나는 날"));
   const last = addD(mon, 34);
   const inRange = active.filter((r) => r.i.s <= last);
-  for (const { f, i } of inRange) {
-    tl.push(h("div", { class: "nm", title: f.name }, f.name));
+  for (const { f, i, n } of inRange) {
+    tl.push(h("div", { class: "nm", title: f.name }, n + ". " + f.name));
+    const lastOpen = i.left.length ? i.left[i.left.length - 1] : i.e;  // 마지막으로 여는 날
     for (let k = 0; k < 35; k++) {
       const d = addD(mon, k);
       const on = d >= i.s && d <= i.e && isOpen(f, d);
-      const cls = ["c", on ? "on" : "", on && i.level === "red" ? "red" : "", k % 7 === 0 ? "mon" : "", diff(d, t) === 0 ? "today" : "", i.plan && diff(d, i.plan) === 0 ? "plan" : ""].filter(Boolean).join(" ");
-      tl.push(h("div", { class: cls, title: md(d) + (on ? " · 열어요" : "") }));
+      const isEnd = on && diff(d, lastOpen) === 0;
+      const more = on && k === 34 && lastOpen > last;
+      const cls = ["c", on ? "on" : "", on && i.level === "red" ? "red" : "", isEnd ? "end" : "", more ? "more" : "", k % 7 === 0 ? "mon" : "", diff(d, t) === 0 ? "today" : "", i.plan && diff(d, i.plan) === 0 ? "plan" : ""].filter(Boolean).join(" ");
+      tl.push(h("div", { class: cls, title: md(d) + (isEnd ? " · 마지막 날" : on ? " · 열어요" : "") }));
     }
+    const endTxt = (lastOpen > last ? "→ " : "") + md(i.e);
+    tl.push(h("div", { class: "endl " + (i.level === "ok" ? "" : i.level), title: f.name + " 끝나는 날" }, endTxt, h("small", null, i.endIn === 0 ? "오늘" : "D-" + i.endIn)));
   }
   if (!inRange.length) tl.push(h("div", { style: "grid-column:1/-1;color:var(--muted);padding:6px 0" }, "앞으로 5주 안에 여는 축제가 없어요."));
   $("f-tl").replaceChildren(...tl);
 
+  // 지도
+  const svg = $("f-map"); baseMap(svg);
+  const pinsOf = [...(mapNew ? fresh.filter((f) => hasPos(f)).map((f) => ({ f, isNew: true })) : []), ...active.filter((r) => hasPos(r.f)).map((r) => ({ f: r.f, n: r.n, lv: r.i.level }))];
+  // 가까운 축제끼리 한 묶음 → 핀을 옆으로 나란히, 이름은 줄 바꿔 쌓기 (겹치지 않게)
+  const small = window.innerWidth <= 600, SP = small ? 44 : 30, LH = small ? 32 : 22;  // 휴대폰에서는 핀·글씨를 크게
+  const groups = [];
+  for (const p of pinsOf) {
+    const [x, y] = proj(p.f.lat, p.f.lng);
+    const g = groups.find((g) => Math.hypot(g.x - x, g.y - y) < SP + 4);
+    if (g) g.ps.push(p); else groups.push({ x, y, ps: [p] });
+  }
+  for (const g of groups) {
+    const left = g.x > 690, named = g.ps.filter((p) => !p.isNew);
+    g.ps.forEach((p, k) => {
+      const x = left ? g.x - k * SP : g.x + k * SP, y = g.y;
+      const col = p.isNew ? null : p.lv === "red" ? "var(--accent)" : p.lv === "warn" ? "var(--warn)" : "var(--pine)";
+      svg.append(sv("g", { class: "pin" + (p.isNew ? " new" : ""), tabindex: "0", role: "button", "aria-label": p.f.name + " 위치",
+        onclick: () => goTo(p.f), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goTo(p.f); } } },
+        sv("title", null, p.f.name + (p.f.latApprox ? " (위치는 동네 기준 대략)" : "")),
+        sv("circle", { cx: x, cy: y, r: p.isNew ? 10 : 15, fill: col, "stroke-dasharray": p.f.latApprox && !p.isNew ? "4 3" : null }),
+        p.isNew ? null : sv("text", { x, y }, p.n)));
+    });
+    const lx = left ? g.x - (g.ps.length - 1) * SP - SP * 0.75 : g.x + (g.ps.length - 1) * SP + SP * 0.75;
+    const y0 = g.y - (named.length - 1) * LH / 2;
+    named.forEach((p, k) => {
+      const nm = p.f.name.length > 11 ? p.f.name.slice(0, 10) + "…" : p.f.name;
+      svg.append(sv("text", { class: "nm pinlbl", x: lx, y: y0 + k * LH + 1, "dominant-baseline": "central", "text-anchor": left ? "end" : "start", onclick: () => goTo(p.f) }, (named.length > 1 ? p.n + " " : "") + nm));
+    });
+  }
+  $("f-map-new-l").hidden = !fresh.length;
+  const noPos = active.filter((r) => !hasPos(r.f)).map((r) => r.f.name);
+  $("f-map-none").textContent = noPos.length ? "위치 없음: " + noPos.join(", ") + " (고치기에서 지도 위치를 찍어 주세요)" : "";
+
   // 카드
-  $("f-cards").replaceChildren(...(active.length ? active.map(card) : [h("div", { class: "empty" }, list ? "가야 할 축제가 없어요. 아래 \"＋ 축제 추가\"로 포스터·기간·중심내용을 넣어 주세요." : "축제 목록을 불러오는 중이에요.")]));
+  $("f-cards").replaceChildren(...(active.length ? active.map(card) : [h("div", { class: "empty" }, list ? "가야 할 축제가 없어요. 위 🆕 새 축제에서 ⭐ 갈래요를 누르거나 아래 \"＋ 축제 추가\"로 넣어 주세요." : "축제 목록을 불러오는 중이에요.")]));
 
   // 다녀온·놓친
   $("f-done-sum").textContent = "✅ 다녀온 축제 (" + done.length + ")";
@@ -1512,17 +1596,48 @@ function render() {
     h("button", { type: "button", class: "btn pine", onclick: () => patch(f.id, { visited: true, visitedOn: f.plan || "" }) }, "사실 다녀왔어요"),
     delBtn(f))) : [h("div", { class: "row" }, h("small", null, "놓친 축제가 없어요."))]));
 }
+$("f-map-new").addEventListener("change", (e) => { mapNew = e.target.checked; render(); });
 
-function delBtn(f) {
-  const b = h("button", { type: "button", class: "btn danger" }, "지우기");
-  let armed = false, tm = null;
+function goTo(f) {
+  if (f.isNew) { $("f-newbox").open = true; }
+  const el = ROOT.getElementById((f.isNew ? "new-" : "card-") + f.id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800);
+}
+
+function newRow(f, t) {
+  const s = pd(f.start), e = pd(f.end), endIn = diff(t, e), startIn = diff(t, s);
+  const when = endIn < 0 ? h("strong", { class: "red" }, "이미 끝났어요") : startIn > 0 ? h("strong", null, "시작까지 D-" + startIn) : h("strong", { class: endIn <= 6 ? "red" : "" }, endIn === 0 ? "오늘 끝나요" : "끝까지 D-" + endIn);
+  return h("div", { class: "nrow", id: "new-" + f.id },
+    posterBox(f),
+    h("div", { class: "nbody" },
+      h("b", null, f.name),
+      h("div", { class: "sub" }, h("strong", null, fmt(f.start) + " ~ " + fmt(f.end)), " · ", when),
+      f.place || f.addr ? h("div", { class: "sub" }, "📍 " + [f.place, f.addr].filter(Boolean).join(" · ") + (f.time ? "  🕔 " + f.time : "")) : null,
+      f.core ? h("div", { class: "desc" }, f.core) : null,
+      f.memo ? h("div", { class: "sub" }, f.memo) : null,
+      linkRow(f),
+      h("div", { class: "nacts" },
+        h("button", { type: "button", class: "btn pine", onclick: () => { patch(f.id, { isNew: false }); toast("「" + f.name + "」를 가야 할 축제에 넣었어요."); } }, "⭐ 갈래요"),
+        armBtn("✕ 안 갈래요", "한 번 더 누르면 지워요", () => { save(list.filter((x) => x.id !== f.id)).then((ok) => { if (ok) dropPoster(f); }); toast("「" + f.name + "」를 지웠어요."); }))));
+}
+
+const dropPoster = (f) => { if (f.poster && db) db.doc("fest/p-" + f.id).set({ img: "" }).catch(() => {}); };
+function armBtn(label, armed, act) {
+  const b = h("button", { type: "button", class: "btn danger" }, label);
+  let on = false, tm = null;
   b.addEventListener("click", () => {
-    if (!armed) { armed = true; b.textContent = "한 번 더 누르면 지워요"; tm = setTimeout(() => { armed = false; b.textContent = "지우기"; }, 4000); return; }
-    clearTimeout(tm);
-    save(list.filter((x) => x.id !== f.id)).then((ok) => { if (ok && f.poster) db.doc("fest/p-" + f.id).set({ img: "" }).catch(() => {}); });
-    toast("「" + f.name + "」를 지웠어요.");
+    if (!on) { on = true; b.textContent = armed; tm = setTimeout(() => { on = false; b.textContent = label; }, 4000); return; }
+    clearTimeout(tm); act();
   });
   return b;
+}
+function delBtn(f) {
+  return armBtn("지우기", "한 번 더 누르면 지워요", () => {
+    save(list.filter((x) => x.id !== f.id)).then((ok) => { if (ok) dropPoster(f); });
+    toast("「" + f.name + "」를 지웠어요.");
+  });
 }
 
 function posterBox(f) {
@@ -1535,7 +1650,7 @@ function posterBox(f) {
   return b;
 }
 
-function card({ f, i }) {
+function card({ f, i, n }) {
   const t = today0();
   let badge;
   if (i.kind === "soon") badge = h("span", { class: "badge " + (i.level === "ok" ? "soon" : i.level) }, i.startIn === 1 ? "⏳ 내일 시작" : "⏳ 시작까지 D-" + i.startIn);
@@ -1571,14 +1686,15 @@ function card({ f, i }) {
     f.memo ? h("div", null, "📝 " + f.memo) : null,
   ].filter(Boolean);
 
-  return h("article", { class: "card " + (i.level === "ok" ? "" : i.level) },
+  return h("article", { class: "card " + (i.level === "ok" ? "" : i.level), id: "card-" + f.id },
     h("div", { class: "hero" }, posterBox(f),
       h("div", { class: "head" },
-        h("div", { class: "top" }, badge, short),
+        h("div", { class: "top" }, h("span", { class: "num " + (i.level === "ok" ? "" : i.level), title: "지도 번호" }, n), badge, short),
         h("div", { class: "period" }, fmt(f.start) + " ~", h("br"), fmt(f.end), dayText(f) ? h("span", null, dayText(f) + (next ? " · 다음 " + md(next) : "")) : null),
         h("h3", null, f.name, f.zh ? h("small", null, f.zh) : null),
         h("div", { class: "left" }, "남은 기회 ", h("b", null, i.left.length + "일")))),
     f.core ? h("div", { class: "core" }, h("b", null, "중심내용"), f.core) : null,
+    linkRow(f),
     prep,
     h("div", { class: "plan" }, h("label", { for: "plan-" + f.id }, "📅 갈 날"), inp, note, clear),
     meta.length ? h("details", { class: "more" }, h("summary", null, "장소·시간·메모"), h("div", { class: "meta" }, ...meta)) : null,
@@ -1591,13 +1707,13 @@ $("f-zoom").addEventListener("click", () => { $("f-zoom").hidden = true; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("f-zoom").hidden = true; });
 
 // ---------- 추가·고치기 ----------
-let editing = null, pickDays = [], newPoster = undefined;  // undefined = 그대로, "" = 빼기, "data:..." = 새 포스터
+let editing = null, pickDays = [], newPoster = undefined, pickPos = null, pickApprox = false;  // undefined = 그대로, "" = 빼기, "data:..." = 새 포스터
 $("f-days").append(...[1, 2, 3, 4, 5, 6, 0].map((d) => h("button", { type: "button", class: "day", "data-d": d, "aria-pressed": "false", onclick: (e) => {
   const b = e.currentTarget; const on = b.getAttribute("aria-pressed") !== "true";
   b.setAttribute("aria-pressed", String(on));
   pickDays = on ? [...pickDays, d] : pickDays.filter((x) => x !== d);
 } }, WD[d])));
-const FIELDS = ["name", "zh", "start", "end", "core", "place", "addr", "time", "prep", "prepby", "memo"];
+const FIELDS = ["name", "zh", "start", "end", "core", "place", "addr", "time", "prep", "prepby", "memo", "link"];
 const KEY = { prepby: "prepBy" };
 function showPv(img) {
   const pv = $("f-pv");
@@ -1613,6 +1729,7 @@ function openForm(f) {
   ROOT.querySelectorAll(".day").forEach((b) => b.setAttribute("aria-pressed", String(pickDays.includes(Number(b.dataset.d)))));
   $("f-file").value = "";
   showPv(f && posters[f.id] ? posters[f.id].img : null);
+  pickPos = f && hasPos(f) ? [f.lat, f.lng] : null; pickApprox = !!(f && f.latApprox); drawPick();
   $("f-err").hidden = true;
   $("f-form").hidden = false; $("f-open").hidden = true;
   $("f-form").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1626,6 +1743,20 @@ $("f-file").addEventListener("change", async () => {
   try { newPoster = await shrink(file); showPv(newPoster); }
   catch { toast("이 사진을 열지 못했어요. 다른 사진(jpg·png)으로 해 보세요."); }
 });
+// 지도 위치 찍기 (2026-12-01)
+function drawPick() {
+  const svg = $("f-pick"); baseMap(svg);
+  if (pickPos) { const [x, y] = proj(pickPos[0], pickPos[1]); svg.append(sv("circle", { cx: x, cy: y, r: 14, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 3 })); }
+  $("f-pos-clear").hidden = !pickPos;
+  $("f-pos-note").textContent = pickPos ? (pickApprox ? "(동네 기준 대략이에요. 정확한 곳을 눌러 고쳐도 돼요)" : "(찍었어요. 다시 누르면 옮겨요)") : "(지도에서 그 장소를 눌러 주세요)";
+}
+$("f-pick").addEventListener("click", (e) => {
+  const svg = $("f-pick"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const m = svg.getScreenCTM(); if (!m) return;
+  const q = pt.matrixTransform(m.inverse());
+  pickPos = unproj(q.x, q.y); pickApprox = false; drawPick();
+});
+$("f-pos-clear").addEventListener("click", () => { pickPos = null; pickApprox = false; drawPick(); });
 $("f-pv-clear").addEventListener("click", () => { newPoster = ""; $("f-file").value = ""; showPv(null); });
 $("f-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1634,6 +1765,8 @@ $("f-form").addEventListener("submit", async (e) => {
   if (err) { $("f-err").textContent = err; $("f-err").hidden = false; return; }
   if (!db) { toast("이 화면에서는 저장할 수 없어요. claude.ai에서 열어 주세요."); return; }
   v.days = [...pickDays];
+  if (v.link && !/^https?:\/\//i.test(v.link)) v.link = "https://" + v.link;
+  if (pickPos) { v.lat = pickPos[0]; v.lng = pickPos[1]; v.latApprox = pickApprox; } else { v.lat = null; v.lng = null; v.latApprox = false; }
   const id = editing || newId();
   if (newPoster !== undefined) {
     try { await db.doc("fest/p-" + id).set({ img: newPoster }); }
@@ -1675,7 +1808,7 @@ render();
     window.scrollTo(0, 0);
     if (t === "schedule") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   };
-  const TABS = ["schedule", "fest", "xhs"];
+  const TABS = ["schedule", "xhs", "fest"];  // 🎪 축제 탭은 맨 오른쪽 (2026-12-01 요청)
   let t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
   if (!t) { try { t = localStorage.getItem("app-tab"); } catch {} }
   show(TABS.includes(t) ? t : "schedule");
