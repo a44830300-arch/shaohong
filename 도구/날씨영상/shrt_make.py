@@ -65,7 +65,7 @@ def basemap(style):
     bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im)
     bg = bg.convert('RGB'); bg.save(p); return bg
 
-MAPTOP, MAPBOT = 742, 1262
+MAPTOP, MAPBOT = 806, 1302
 SC = (MAPBOT - MAPTOP) / (CROP[3] - CROP[1])
 MW, MH = int((CROP[2] - CROP[0]) * SC), MAPBOT - MAPTOP
 MX, MY = (W - MW) // 2, MAPTOP
@@ -107,7 +107,20 @@ def to_xy(lat, lon):
 ALLD = sorted({t.date() for t in TIMES})
 
 # ── 고정 화면 (사진 + 제목 + 4일 날씨표 카드) ──
-photo = Image.open(os.path.join(HERE, '디자인', '배경_하늘.png')).convert('RGB').resize((W, H))
+# 배경 사진: 배경 폴더(OneDrive\나들로그\샤오홍슈\분실물\날씨\배경)에 넣은 사진 중 가장 최근에 넣은 것을 씀 (2026-12-01 요청)
+#           BG=사진경로 로 직접 고를 수도 있음. 폴더가 비면 기본 하늘 사진.
+BG_DIR = os.environ.get('BG_DIR', os.path.join(os.path.expanduser('~'), 'OneDrive', '나들로그', '샤오홍슈', '분실물', '날씨', '배경'))
+def pick_bg():
+    if os.environ.get('BG'): return os.environ['BG']
+    if os.path.isdir(BG_DIR):
+        ims = [os.path.join(BG_DIR, n) for n in os.listdir(BG_DIR) if n.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+        if ims: return max(ims, key=os.path.getmtime)
+    return os.path.join(HERE, '디자인', '배경_하늘.png')
+def cover(im, w, h):  # 비율 유지하며 꽉 채우고 가운데 자르기
+    r = max(w / im.width, h / im.height); im = im.resize((round(im.width * r), round(im.height * r)), Image.LANCZOS)
+    x, y = (im.width - w) // 2, (im.height - h) // 2; return im.crop((x, y, x + w, y + h))
+BG_PATH = pick_bg(); print('배경:', BG_PATH, flush=True)
+photo = cover(Image.open(BG_PATH).convert('RGB'), W, H)
 DROP = Image.open(os.path.join(HERE, '디자인', '물방울.png')).convert('RGBA').resize((20, 20), Image.LANCZOS)
 
 def shadow_text(im, xy, s, fn, fill, blur=6, alpha=90):
@@ -118,6 +131,7 @@ def shadow_text(im, xy, s, fn, fill, blur=6, alpha=90):
 CX0, CY0, CX1 = 40, 204, 1040
 COL0 = CX0 + 28 + 190; COLW = (CX1 - 28 - COL0) / 4; ROWH, HEADH = 128, 92
 CY1 = CY0 + 16 + HEADH + ROWH * len(REG) + 16
+LEGY = CY1 + 22  # 범례 줄 위치
 BLUE_T, RED_T, HL = (46, 112, 219), (229, 71, 77), (46, 112, 219)
 
 def card(day, page):
@@ -166,6 +180,17 @@ def card(day, page):
             fn = f(FB, 21); w = d.textlength(pop, font=fn) + 26; x = cx - w / 2
             im.alpha_composite(DROP, (int(x), int(y + 103))); d = ImageDraw.Draw(im)
             d.text((x + 26, y + 98), pop, font=fn, fill=GREY)
+    # 강수확률 범례: 날씨표 바로 아래, 반투명 어두운 띠 (어떤 배경 사진에서도 잘 보이게, 2026-12-01 요청)
+    items = [(0, '0-10%'), (1, '20-30%'), (2, '40-60%'), (3, '≥70%')]; fl = f(FB, 22); dr = ImageDraw.Draw(im)
+    tw = dr.textlength('降水概率', font=fl) + 24 + sum(34 + dr.textlength(n, font=fl) + 26 for _, n in items) - 26
+    lx, ly = (W - tw) / 2, LEGY
+    lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(lay).rounded_rectangle((lx - 24, ly - 9, lx + tw + 24, ly + 37), 23, fill=(31, 41, 56, 170))
+    im.alpha_composite(lay); d = ImageDraw.Draw(im)
+    d.text((lx, ly - 3), '降水概率', font=fl, fill=(255, 255, 255)); x = lx + dr.textlength('降水概率', font=fl) + 24
+    for lv, name in items:
+        col = (255, 255, 255) if lv == 0 else LVC[lv]
+        d.rounded_rectangle((x, ly + 1, x + 26, ly + 27), 7, fill=col, outline=(255, 255, 255), width=2)
+        d.text((x + 34, ly - 3), name, font=fl, fill=(255, 255, 255)); x += 34 + d.textlength(name, font=fl) + 26
     return im
 
 def comp(base, rgb, a):
@@ -185,24 +210,19 @@ def frame(cardimg, v, t, kidx, nkey):
     reg = comp(reg, np.array([60, 72, 92.]), DASH * LAND)          # 읍면 점선
     im.paste(Image.fromarray(reg.clip(0, 255).astype(np.uint8)), (MX, MY))
     d = ImageDraw.Draw(im)
-    def pill(lat, lon, s, col, dy=0):
-        x, y = to_xy(lat, lon); fn = f(FB, 34); w = d.textlength(s, font=fn)
-        d.rounded_rectangle((x - w / 2 - 16, y + dy, x + w / 2 + 16, y + dy + 54), 18, fill=col)
-        d.text((x - w / 2, y + dy + 3), s, font=fn, fill=INK)
+    def pill(lat, lon, s, col, dy=0):  # 지역 이름표: 작고 반투명 (2026-12-01 요청)
+        x, y = to_xy(lat, lon); fn = f(FB, 24); w = d.textlength(s, font=fn)
+        lay = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(lay).rounded_rectangle((x - w / 2 - 11, y + dy, x + w / 2 + 11, y + dy + 38), 19, fill=col + (150,))
+        im.alpha_composite(lay); ImageDraw.Draw(im).text((x - w / 2, y + dy + 2), s, font=fn, fill=INK)
     pill(33.47, 126.50, '济州市', REG[0][2])
-    pill(33.36, 126.60, '汉拿山', REG[1][2], -27)
-    pill(33.27, 126.56, '西归浦市', REG[2][2], -54)
+    pill(33.36, 126.60, '汉拿山', REG[1][2], -19)
+    pill(33.27, 126.56, '西归浦市', REG[2][2], -38)
+    d = ImageDraw.Draw(im)
     s = f'{t.month}月{t.day}日 {WD[t.weekday()]}  {t:%H}:00'; fn = f(FB, 38); w = d.textlength(s, font=fn)
-    bx, by = 48, CY1 + 16
+    bx, by = 48, LEGY + 54
     lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(lay).rounded_rectangle((bx, by, bx + w + 44, by + 62), 31, fill=(31, 41, 56, 215))
     im.alpha_composite(lay); d = ImageDraw.Draw(im); d.text((bx + 22, by + 6), s, font=fn, fill=(255, 255, 255))
-    ly = H - 74; x = 48
-    shadow_text(im, (x, ly - 4), '降水概率', f(FB, 22), (255, 255, 255), 4, 140); d = ImageDraw.Draw(im); x += 112
-    for lv, name in [(0, '0-10%'), (1, '20-30%'), (2, '40-60%'), (3, '≥70%')]:
-        col = (255, 255, 255) if lv == 0 else LVC[lv]
-        d.rounded_rectangle((x, ly, x + 26, ly + 26), 7, fill=col, outline=(255, 255, 255), width=2)
-        fn = f(FB, 22); shadow_text(im, (x + 34, ly - 4), name, fn, (255, 255, 255), 4, 140); d = ImageDraw.Draw(im)
-        x += 34 + d.textlength(name, font=fn) + 30
     py = H - 30
     lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); dl = ImageDraw.Draw(lay)
     dl.rounded_rectangle((48, py, W - 48, py + 10), 5, fill=(255, 255, 255, 90))
