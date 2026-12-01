@@ -4,7 +4,7 @@
 #                   아래 = 기상청 선 지도(실제 해안선 + 읍면 점선) 위에서 시간별 비 올 확률이 바뀜
 # 4일 날씨표 자료 = .claude/skills/weather-calendar/kma_4days.sh 결과(자료폴더/days.json, 없으면 이 스크립트가 직접 받음)
 # 사용: python shrt_make.py 자료폴더 출력폴더 [간격시간=1]  → 출력폴더/1_제주_비올확률_MMDD.mp4 …
-import io, json, math, os, subprocess, sys, urllib.request
+import io, json, math, os, shutil, subprocess, sys, tempfile, urllib.request
 from scipy import ndimage
 from datetime import datetime
 import numpy as np
@@ -107,14 +107,14 @@ def to_xy(lat, lon):
 ALLD = sorted({t.date() for t in TIMES})
 
 # ── 고정 화면 (사진 + 제목 + 4일 날씨표 카드) ──
-# 배경 사진: 배경 폴더(OneDrive\나들로그\샤오홍슈\분실물\날씨\배경)에 넣은 사진 중 가장 최근에 넣은 것을 씀 (2026-12-01 요청)
+# 배경 사진: 배경 폴더(OneDrive\나들로그\샤오홍슈\분실물\날씨\배경)에 가장 최근에 넣은 사진을 씀 (2026-12-01 요청)
 #           BG=사진경로 로 직접 고를 수도 있음. 폴더가 비면 기본 하늘 사진.
 BG_DIR = os.environ.get('BG_DIR', os.path.join(os.path.expanduser('~'), 'OneDrive', '나들로그', '샤오홍슈', '분실물', '날씨', '배경'))
 def pick_bg():
     if os.environ.get('BG'): return os.environ['BG']
     if os.path.isdir(BG_DIR):
         ims = [os.path.join(BG_DIR, n) for n in os.listdir(BG_DIR) if n.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
-        if ims: return max(ims, key=os.path.getmtime)
+        if ims: return max(ims, key=lambda p: max(os.path.getctime(p), os.path.getmtime(p)))  # 폴더에 넣은 시각 기준(복사한 사진은 수정 날짜가 옛날 그대로라서)
     return os.path.join(HERE, '디자인', '배경_하늘.png')
 def cover(im, w, h):  # 비율 유지하며 꽉 채우고 가운데 자르기
     r = max(w / im.width, h / im.height); im = im.resize((round(im.width * r), round(im.height * r)), Image.LANCZOS)
@@ -244,8 +244,9 @@ for pi, day in enumerate(PAGES, 1):
     if os.environ.get('PREVIEW'):
         m = len(keys) // 2; t = TIMES[keys[m]]
         frame(cimg, fields[m], t, m, len(keys)).save(mp4.replace('.mp4', '_미리보기.png')); continue
+    tmp = os.path.join(tempfile.gettempdir(), f'shrt_{os.getpid()}_{pi}.mp4')  # OneDrive가 쓰는 중에 건드려 깨지지 않게 임시로 만든 뒤 옮김
     p = subprocess.Popen([ff, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-',
-                          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-movflags', '+faststart', mp4], stdin=subprocess.PIPE)
+                          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
     n = 0
     for k, v in enumerate(fields):
         t = TIMES[keys[k]]; fr = frame(cimg, v, t, k, len(keys))
@@ -258,4 +259,5 @@ for pi, day in enumerate(PAGES, 1):
         else:
             for _ in range(41): p.stdin.write(fr.tobytes()); n += 1
     p.stdin.close(); p.wait()
+    shutil.move(tmp, mp4)
     print(f'{pi}/{len(PAGES)}', day, len(keys), '시간', n, 'frames ->', mp4, flush=True)
