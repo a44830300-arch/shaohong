@@ -1,6 +1,6 @@
 {
-  "name": "할일판",
-  "short_name": "할일판",
+  "name": "크리링 노트",
+  "short_name": "크리링 노트",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -80,7 +80,7 @@ ROOT.innerHTML = %s + %s;
 import json
 shell_html = shell_html % (json.dumps("<style>" + css2 + "</style>").replace("<", "\u003c"),
                            json.dumps(html2).replace("<", "\u003c"), js2, json.dumps("<style>" + css3 + "</style>"), json.dumps(html3), js3)
-out = p1.replace("<title>샤오홍슈 작업목록</title>", "<title>할일판</title>")
+out = p1.replace("<title>샤오홍슈 작업목록</title>", "<title>크리링 노트</title>")
 out = re.sub(r'<link rel="stylesheet" href="[^"]+">', f'<link rel="stylesheet" href="{fonts}">', out, count=1)
 out = out.replace("</style>", shell_css + "</style>", 1)
 i = out.rindex("</body>")

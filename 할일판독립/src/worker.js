@@ -246,7 +246,7 @@ function json(o, status = 200) {
 }
 
 const LOGIN_HTML = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>할일판</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>크리링 노트</title>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fdf6e3">
 <style>
 :root{--bg:#fdf6e3;--card:#fff;--ink:#2b2b2b;--line:#e5dcc3;--accent:#e4572e}
@@ -258,7 +258,7 @@ input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px so
 button{margin-top:12px;width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700}
 .err{color:var(--accent);font-size:14px;min-height:20px;margin-top:10px}
 </style></head><body>
-<form id="f"><h1>📋 할일판</h1><p>처음 한 번만 비밀번호를 넣어 주세요</p>
+<form id="f"><h1>📋 크리링 노트</h1><p>처음 한 번만 비밀번호를 넣어 주세요</p>
 <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호" autofocus>
 <button>열기</button><div class="err" id="err"></div></form>
 <script>
