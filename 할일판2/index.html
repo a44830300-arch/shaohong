@@ -54,7 +54,7 @@ h1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: v
 @media (max-width: 900px) { .day { padding-right: 40px; } }
 .day { min-width: 0; }
 /* 오늘 칸 테두리 (2026-12-02 요청) */
-.day.is-today { outline: 2.5px solid var(--red); outline-offset: -2.5px; border-radius: 6px; }
+.day.is-today { outline: 1px solid color-mix(in srgb, var(--red) 40%, transparent); outline-offset: -1px; border-radius: 6px; }
 .dh { font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1.1; padding: 0 0 2px 46px; display: flex; align-items: baseline; gap: 8px; }
 .dh .today { font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--red); border: 1px solid var(--red); border-radius: 999px; padding: 0 7px; }
 .dh.sun { color: var(--red); }
