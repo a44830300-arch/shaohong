@@ -1,0 +1,17 @@
+# 제주라이브 결항 알림 — Cloudflare Workers 설정 (10분마다 제주공항 운항 정보 확인)
+name = "jeju-alert"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+# 알림 보낸 기록·마지막 자료 저장 칸
+[[kv_namespaces]]
+binding = "STATE"
+id = "54175f0a97ba4ba3a6e0f5bd3078bea3"
+
+[vars]
+# 휴대폰 ntfy 앱에서 구독하는 채널 이름
+NTFY_TOPIC = "jejulive-961f95ff716ee9cf"
+PAGE_URL = "https://jeju-alert.todo-board-e5ay.workers.dev"
