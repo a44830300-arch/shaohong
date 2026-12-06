@@ -142,7 +142,7 @@ async function check(env, force = false) {
 
 async function notify(env, label, rec, reason) {
   const china = rec.cancel.filter(c => CHINA_SIDE.has(c.city)).length;
-  await fetch("https://ntfy.sh/", {
+  const r = await fetch("https://ntfy.sh/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -155,6 +155,9 @@ async function notify(env, label, rec, reason) {
       tags: ["airplane", "rotating_light"],
     }),
   });
+  const t = await r.text();
+  console.log("ntfy", r.status, t.slice(0, 200));
+  return r.status;
 }
 
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
