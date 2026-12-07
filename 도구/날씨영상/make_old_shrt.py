@@ -114,7 +114,7 @@ for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可�
     d.rounded_rectangle((x, ly, x + 34, ly + 34), 6, fill=col, outline=(180, 180, 180))
     d.text((x + 46, ly - 4), name, font=f(FR, 32), fill=INK)
     x += 46 + d.textlength(name, font=f(FR, 32)) + 44
-d.text((MX, H - 70), f'数据来源：韩国气象厅 短期预报（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市', font=f(FR, 26), fill=SUB)
+# 출처 줄은 영상에서 뺌(2026-12-07 요청) → 출처는 캡션에 적는다
 
 SS = 2  # 물결은 2배로 그려 줄여서 매끄럽게
 BACK = (172, 211, 245); FRONT = (66, 151, 222)
@@ -201,7 +201,7 @@ def make_svg(tpos, fno, path):
     for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可能下雨']):
         o.append(f'<rect x="{x:.1f}" y="{ly}" width="34" height="34" rx="6" fill="{hx(col)}" stroke="#b4b4b4"/>'); o.append(T(x + 46, ly - 4, name, FR, 32, INK))
         x += 46 + f(FR, 32).getlength(name) + 44
-    o += ['</g>', T(MX, H - 70, f'数据来源：韩国气象厅 短期预报（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市', FR, 26, SUB), '</svg>']
+    o += ['</g>', '</svg>']
     open(path, 'w', encoding='utf-8').write(chr(10).join(o))
 
 def frame(tpos, fno):
