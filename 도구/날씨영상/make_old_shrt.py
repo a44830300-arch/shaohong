@@ -234,10 +234,15 @@ def frame(tpos, fno):
 FPS, PER = 30, 8   # 1시간 = 8장(약 0.27초), 시간 사이도 이어 그려 멈춤 없이 흐름
 HOLD0, HOLD1 = 36, 60
 ff = imageio_ffmpeg.get_ffmpeg_exe()
+total = HOLD0 + (len(KEYS) - 1) * PER + HOLD1
+# 썸네일(미리보기·피그마 SVG) = 섬이 파랗게 '일부만' 찬 시간(파란 칸이 섬의 절반쯤), 전부 파란 장면은 쓰지 않음 (2026-12-07 요청)
+best = min(range(len(KEYS)), key=lambda i: abs(float(np.mean(FIELDS[i][LAND > 0.5] >= 40)) - 0.5))
+if os.environ.get('THUMB_ONLY'):  # 영상 없이 썸네일·SVG만 다시 만들기
+    n = HOLD0 + best * PER; tpos = float(best)
+    frame(tpos, n).save(MP4.replace('.mp4', '_미리보기.png')); make_svg(tpos, n, MP4.replace('.mp4', '_피그마.svg'))
+    print('썸네일', TIMES[KEYS[best]]); sys.exit()
 p = subprocess.Popen([ff, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-movflags', '+faststart', MP4], stdin=subprocess.PIPE)
-total = HOLD0 + (len(KEYS) - 1) * PER + HOLD1
-best = max(range(len(KEYS)), key=lambda i: float(np.mean(FIELDS[i][LAND > 0.5])))
 for n in range(total):
     tpos = min(max(0, (n - HOLD0) / PER), len(KEYS) - 1)
     fr = frame(tpos, n)
