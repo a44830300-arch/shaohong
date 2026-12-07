@@ -16,9 +16,12 @@ const CITY_ZH = {
   DLC: "大连", CGO: "郑州", CTU: "成都", TFU: "成都天府", CKG: "重庆", XIY: "西安", WUH: "武汉",
   CSX: "长沙", TSN: "天津", HRB: "哈尔滨", CGQ: "长春", YNJ: "延吉", HKG: "香港", MFM: "澳门",
   TPE: "台北桃园", KHH: "高雄", RMQ: "台中", FUK: "福冈", KIX: "大阪关西", NRT: "东京成田",
-  SIN: "新加坡", BKK: "曼谷",
+  SIN: "新加坡", BKK: "曼谷", YTY: "扬州泰州", XMN: "厦门", FOC: "福州", KMG: "昆明", HFE: "合肥", TNA: "济南", YNT: "烟台", WEH: "威海", TYN: "太原", KHN: "南昌", CZX: "常州", NTG: "南通", HAK: "海口", SYX: "三亚", WNZ: "温州", JJN: "泉州", LHW: "兰州", DYG: "张家界", KWE: "贵阳", NNG: "南宁", KWL: "桂林",
 };
-const CHINA_SIDE = new Set(["PVG","SHA","PEK","PKX","NKG","HGH","NGB","WUX","SHE","SJW","SZX","CAN","TAO","DLC","CGO","CTU","TFU","CKG","XIY","WUH","CSX","TSN","HRB","CGQ","YNJ","HKG","MFM","TPE","KHH","RMQ"]);
+// 중국 노선 = 국제선 중 일본·동남아 등이 아닌 모든 노선 (중국 본토·홍콩·마카오·대만). 새 중국 노선이 생겨도 자동으로 잡힌다.
+const NOT_CHINA = new Set(["FUK","KIX","NRT","HND","NGO","CTS","OKA","KMJ","KOJ","FSZ","SIN","BKK","DMK","KUL","BKI","SGN","HAN","DAD","CXR","PQC","MNL","CEB","CRK","DPS","CGK","ULN","VVO","GUM","SPN"]);
+function isChina(c) { return c.line === "I" && !NOT_CHINA.has(c.city); }
+function cityZh(c) { return CITY_ZH[c.city] || c.cityEn || c.cityKo; }
 
 function kstNow() { return new Date(Date.now() + 9 * 3600 * 1000); }
 function ymd(d) { return d.toISOString().slice(0, 10); }
@@ -52,7 +55,7 @@ function summarize(list, io) {
   const out = { total: seen.size, cancel: [], delay: [] };
   for (const [key, x] of seen) {
     const rmk = x.RMK_KOR || "";
-    const item = { fln: key, time: x.STD, city: x.CITY, cityKo: x.VIA_KOR, line: x.LINE, io, rmk };
+    const item = { fln: key, time: x.STD, city: x.CITY, cityKo: x.VIA_KOR, cityEn: x.VIA_ENG, line: x.LINE, io, rmk };
     if (rmk.includes("결항")) out.cancel.push(item);
     else if (rmk.includes("지연")) out.delay.push(item);
   }
@@ -63,11 +66,11 @@ async function snapshot(date) {
   const [o, i] = await Promise.all([fetchList("O", date), fetchList("I", date)]);
   const dep = summarize(o, "O"), arr = summarize(i, "I");
   const cancel = [...dep.cancel, ...arr.cancel].sort((a, b) => a.time.localeCompare(b.time));
-  const delay = [...dep.delay, ...arr.delay];
+  const delay = [...dep.delay, ...arr.delay].sort((a, b) => a.time.localeCompare(b.time));
   return {
     date, total: dep.total + arr.total,
     cancelDep: dep.cancel.length, cancelArr: arr.cancel.length,
-    delayCount: delay.length, cancel,
+    delayCount: delay.length, cancel, chinaDelay: delay.filter(isChina),
   };
 }
 
@@ -78,8 +81,8 @@ function mdKo(date) { const [, m, d] = date.split("-"); return `${+m}/${+d}`; }
 // 중국어 캡션 초안 (첫 문단은 강정준비준이 직접 씀)
 function caption(s, label, at) {
   const cancelTotal = s.cancelDep + s.cancelArr;
-  const china = s.cancel.filter(c => CHINA_SIDE.has(c.city));
-  const chinaZh = china.map(c => `${c.io === "O" ? "济州→" + (CITY_ZH[c.city] || c.city) : (CITY_ZH[c.city] || c.city) + "→济州"} ${c.fln} ${hhmm(c.time)}`);
+  const china = s.cancel.filter(isChina);
+  const chinaZh = china.map(c => `${c.io === "O" ? "济州→" + cityZh(c) : cityZh(c) + "→济州"} ${c.fln} ${hhmm(c.time)}`);
   const chinaKo = china.map(c => `${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${hhmm(c.time)}`);
   const zh = [
     `✈️济州机场航班动态｜${md(s.date)}`,
@@ -88,6 +91,7 @@ function caption(s, label, at) {
     `📌截至${at}（韩国时间），济州机场${label === "내일" ? "明天" : "今天"}已有 ${cancelTotal} 个航班取消`,
     `🛫出发取消 ${s.cancelDep} · 🛬到达取消 ${s.cancelArr} · ⏰延误 ${s.delayCount}`,
     ...(chinaZh.length ? [`🌏中国方向航班取消：`, ...chinaZh.map(t => `▪️${t}`)] : []),
+    ...(s.chinaDelay.length ? [`⏰中国方向航班延误：`, ...s.chinaDelay.map(c => `▪️${c.io === "O" ? "济州→" + cityZh(c) : cityZh(c) + "→济州"} ${c.fln} ${hhmm(c.time)}`)] : []),
     `💡出发前请先确认航空公司的短信和App通知`,
     `💡航班取消后可以到航空公司柜台咨询改签`,
     `不知道该联系哪里？告诉我你的航班号，我帮你查～`,
@@ -103,6 +107,7 @@ function caption(s, label, at) {
     `📌${at}(한국 시간) 기준, 제주공항 ${label === "내일" ? "내일" : "오늘"} 항공편 ${cancelTotal}편이 결항됐어요`,
     `🛫출발 결항 ${s.cancelDep} · 🛬도착 결항 ${s.cancelArr} · ⏰지연 ${s.delayCount}`,
     ...(chinaKo.length ? [`🌏중국 쪽 항공편 결항:`, ...chinaKo.map(t => `▪️${t}`)] : []),
+    ...(s.chinaDelay.length ? [`⏰중국 쪽 항공편 지연:`, ...s.chinaDelay.map(c => `▪️${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${hhmm(c.time)}`)] : []),
     `💡출발 전에 항공사 문자와 앱 알림을 먼저 확인하세요`,
     `💡결항되면 항공사 카운터에서 다른 편으로 바꾸는 걸 문의할 수 있어요`,
     `어디에 연락할지 모르겠으면 편명을 알려 주세요, 찾아 드릴게요～`,
@@ -134,6 +139,16 @@ async function check(env, force = false) {
     let reason = "";
     if (cLevel > state.c) reason = `결항 ${cancelTotal}편`;
     else if (dLevel > state.d) reason = `지연 ${s.delayCount}편`;
+    // 중국 노선 결항·지연: 0편이 아니면, 새로 결항·지연된 편이 생길 때마다 알림 (지연→결항으로 바뀌어도 알림)
+    const chinaNow = [...s.cancel.filter(isChina), ...s.chinaDelay].sort((x, y) => x.time.localeCompare(y.time));
+    const ckey = c => c.fln + "|" + (c.rmk.includes("결항") ? "C" : "D");
+    const chinaKey = "china:" + date;
+    const chinaSeen = new Set(JSON.parse((await env.STATE.get(chinaKey)) || "[]"));
+    const chinaNew = chinaNow.filter(c => !chinaSeen.has(ckey(c)));
+    if (chinaNew.length || (force && label === "오늘" && chinaNow.length)) {
+      await notifyChina(env, label, rec, chinaNow, chinaNew);
+      await env.STATE.put(chinaKey, JSON.stringify([...new Set([...chinaSeen, ...chinaNow.map(ckey)])]), { expirationTtl: 3 * 86400 });
+    }
     if (reason || (force && label === "오늘")) {
       await notify(env, label, rec, reason || "시험 알림");
       await env.STATE.put(stateKey, JSON.stringify({ c: Math.max(state.c, cLevel), d: Math.max(state.d, dLevel) }), { expirationTtl: 3 * 86400 });
@@ -142,8 +157,16 @@ async function check(env, force = false) {
   return results;
 }
 
+async function notifyChina(env, label, rec, all, fresh) {
+  const nC = all.filter(c => c.rmk.includes("결항")).length, nD = all.length - nC;
+  const line = c => `${fresh.includes(c) ? "🆕 " : ""}${hhmm(c.time)} ${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${c.rmk}`;
+  return push(env, `🇨🇳 ${label}(${mdKo(rec.date)}) 중국 노선 결항 ${nC}편·지연 ${nD}편` + (fresh.length ? ` (새로 ${fresh.length}편)` : " (시험)"),
+    [`${rec.at} 기준`, ...all.map(line), "눌러서 중국어 캡션 초안 보기"].join("\n"),
+    ["cn", "airplane"]);
+}
+
 async function notify(env, label, rec, reason) {
-  const china = rec.cancel.filter(c => CHINA_SIDE.has(c.city)).length;
+  const china = rec.cancel.filter(isChina).length;
   const wl = JSON.parse((await env.STATE.get("last:wrn")) || "null");
   const wtxt = wl && wl.list.length ? `
 지금 제주 특보: ${[...new Set(wl.list.map(w => w.type + " " + w.level))].join(", ")}` : "";
@@ -186,9 +209,52 @@ async function push(env, title, message, tags) {
 
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
+// 하루 한 번 올리는 「오늘 종합」 캡션: 특보 + 중국 노선 결항·지연을 한 글에 모은다 (우박처럼 갑자기 생긴 일만 따로 올림)
+function dailyCaption(wl, days, at) {
+  const pick = (txt, from) => {
+    const L = txt.split("\n"); const i = L.findIndex(l => l.startsWith(from));
+    return i < 0 ? [] : L.slice(i, L.findIndex((l, k) => k > i && !l.startsWith("▪️"))).filter(Boolean);
+  };
+  const tips = (txt) => txt.split("\n").filter(l => l.startsWith("💡"));
+  const wZh = wl && wl.list.length ? pick(wl.caption.zh, "📌") : [];
+  const wKo = wl && wl.list.length ? pick(wl.caption.ko, "📌") : [];
+  const fZh = [], fKo = [];
+  for (const r of days) {
+    const ch = [...r.cancel.filter(isChina), ...(r.chinaDelay || [])];
+    const dZh = r.label === "내일" ? "明天" : "今天", dKo = r.label;
+    fZh.push(`✈️济州机场${dZh}(${md(r.date)})：取消 ${r.cancelTotal} · 延误 ${r.delayCount}` + (ch.length ? "" : "（中国航线正常）"));
+    fKo.push(`✈️제주공항 ${dKo}(${mdKo(r.date)}): 결항 ${r.cancelTotal} · 지연 ${r.delayCount}` + (ch.length ? "" : " (중국 노선 정상)"));
+    for (const c of ch) {
+      const st = c.rmk.includes("결항") ? ["取消", "결항"] : ["延误", "지연"];
+      fZh.push(`▪️${c.io === "O" ? "济州→" + cityZh(c) : cityZh(c) + "→济州"} ${c.fln} ${hhmm(c.time)} ${st[0]}`);
+      fKo.push(`▪️${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${hhmm(c.time)} ${st[1]}`);
+    }
+  }
+  const tZh = [...new Set([...(wl && wl.list.length ? tips(wl.caption.zh) : []), "💡出发前请先确认航空公司的短信和App通知"])].slice(0, 4);
+  const tKo = [...new Set([...(wl && wl.list.length ? tips(wl.caption.ko) : []), "💡출발 전에 항공사 문자와 앱 알림을 먼저 확인하세요"])].slice(0, 4);
+  const today = days[0] ? days[0].date : "";
+  const zh = [`📰济州今日消息｜${today ? md(today) : ""}`, `✍️【첫 문단: 강정준비준 직접 쓰기】`, ``,
+    ...(wZh.length ? wZh : [`⚠️截至${at}，济州没有天气预警`]), ``, ...fZh, ``, ...tZh,
+    `不知道该联系哪里？告诉我你的情况或航班号，我帮你查～`, `📊信息来源：韩国气象厅、韩国机场公社`, ``,
+    `👉主页有济州失物找回指南，在济州遇到问题可以先来看看`, `#济州岛 #济州天气 #济州机场 #济州旅行 #济州自由行`].join("\n");
+  const ko = [`📰제주 오늘 소식｜${today ? mdKo(today) : ""}`, `✍️【첫 문단: 강정준비준 직접 쓰기】`, ``,
+    ...(wKo.length ? wKo : [`⚠️${at} 기준 제주 기상특보 없음`]), ``, ...fKo, ``, ...tKo,
+    `어디에 연락할지 모르겠으면 상황이나 편명을 알려 주세요, 찾아 드릴게요～`, `📊출처: 한국 기상청, 한국공항공사`, ``,
+    `👉프로필에 제주 분실물 찾기 안내가 있어요, 제주에서 문제가 생기면 먼저 둘러보세요`, `#제주도 #제주날씨 #제주공항 #제주여행 #제주자유여행`].join("\n");
+  return { zh, ko };
+}
+
 async function page(env) {
   const blocks = [];
   const wl = JSON.parse((await env.STATE.get("last:wrn")) || "null");
+  const days = [];
+  for (const label of ["오늘", "내일"]) { const r = JSON.parse((await env.STATE.get("last:" + label)) || "null"); if (r) days.push(r); }
+  if (days.length) {
+    const d = dailyCaption(wl, days, days[0].at);
+    blocks.push(`<section style="border:2px solid #ff2442"><h2>📰 오늘 종합 <small>하루 한 번 올리는 글 · ${days[0].at} 기준</small></h2>
+      <h3>중국어 캡션 초안 <button onclick="navigator.clipboard.writeText(this.parentNode.nextElementSibling.innerText);this.textContent='복사됨 ✓'">복사</button></h3>
+      <pre>${esc(d.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(d.ko)}</pre></section>`);
+  }
   if (wl) {
     const rows = wl.list.map(w => `<tr><td><b>${esc(w.type)} ${esc(w.level)}</b></td><td>${esc(w.region)}</td><td>${w.level === "예비" ? esc(w.effective) + " 예상" : esc(w.issued) + " 발표"}${w.release ? "<br><small>해제 예고 " + esc(w.release) + "</small>" : ""}</td></tr>`).join("");
     blocks.push(`<section><h2>⚠️ 제주 기상특보 <small>${wl.at} 확인</small></h2>
@@ -199,10 +265,10 @@ async function page(env) {
   for (const label of ["오늘", "내일"]) {
     const r = JSON.parse((await env.STATE.get("last:" + label)) || "null");
     if (!r) continue;
-    const rows = r.cancel.map(c => `<tr><td>${hhmm(c.time)}</td><td>${c.io === "O" ? "출발 →" : "도착 ←"} ${esc(c.cityKo)}${CHINA_SIDE.has(c.city) ? " 🇨🇳" : ""}</td><td>${esc(c.fln)}</td><td>${esc(c.rmk)}</td></tr>`).join("");
+    const rows = [...r.cancel, ...(r.chinaDelay || [])].map(c => `<tr><td>${hhmm(c.time)}</td><td>${c.io === "O" ? "출발 →" : "도착 ←"} ${esc(c.cityKo)}${isChina(c) ? " 🇨🇳" : ""}</td><td>${esc(c.fln)}</td><td>${esc(c.rmk)}</td></tr>`).join("");
     blocks.push(`<section><h2>${label} ${mdKo(r.date)} <small>${r.at} 기준</small></h2>
       <p class="big">결항 <b>${r.cancelTotal}</b>편 <span>(출발 ${r.cancelDep} · 도착 ${r.cancelArr})</span> · 지연 <b>${r.delayCount}</b>편 · 전체 ${r.total}편</p>
-      ${rows ? `<details><summary>결항 목록 보기</summary><table>${rows}</table></details>` : ""}
+      ${rows ? `<details><summary>결항·중국 노선 지연 목록 보기</summary><table>${rows}</table></details>` : ""}
       <h3>중국어 캡션 초안 <button onclick="navigator.clipboard.writeText(this.parentNode.nextElementSibling.innerText);this.textContent='복사됨 ✓'">복사</button></h3>
       <pre>${esc(r.caption.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(r.caption.ko)}</pre></section>`);
   }
@@ -215,7 +281,7 @@ h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weig
 pre{white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:12px;font-size:14px;line-height:1.6}pre.ko{color:#555}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #eee;padding:6px 4px}
 button{border:0;background:#ff2442;color:#fff;border-radius:8px;padding:4px 12px;font-size:13px;margin-left:6px}
-</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나 결항이 20편을 넘으면 휴대폰으로 알려요.</p>
+</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나, 중국 노선(홍콩·마카오·대만 포함)이 1편이라도 새로 결항·지연되거나, 전체 결항이 20편을 넘으면 휴대폰으로 알려요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요.</p>
 ${blocks.join("") || "<p>아직 확인한 자료가 없어요.</p>"}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
