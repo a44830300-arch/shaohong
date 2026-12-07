@@ -2,6 +2,7 @@
 name = "jeju-alert"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
 
 [triggers]
 crons = ["*/10 * * * *"]

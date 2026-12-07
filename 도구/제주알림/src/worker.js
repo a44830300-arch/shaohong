@@ -1,6 +1,7 @@
 // 제주라이브 결항 알림 — 10분마다 제주공항 운항 정보를 보고, 결항·지연이 많아지면 휴대폰으로 알린다.
 // 자료: 한국공항공사 제주공항 출발/도착 안내, 기상청 특보 (로그인·열쇠 필요 없음)
 
+import { Buffer } from "node:buffer";
 import { fetchJejuWarnings, warningKey, warningCaption } from "./warning.js";
 
 const API = "https://www.airport.co.kr/jeju/ajaxf/frPryInfoSvc/getPryInfoList.do";
@@ -18,17 +19,25 @@ const CITY_ZH = {
   TPE: "台北桃园", KHH: "高雄", RMQ: "台中", FUK: "福冈", KIX: "大阪关西", NRT: "东京成田",
   SIN: "新加坡", BKK: "曼谷", YTY: "扬州泰州", XMN: "厦门", FOC: "福州", KMG: "昆明", HFE: "合肥", TNA: "济南", YNT: "烟台", WEH: "威海", TYN: "太原", KHN: "南昌", CZX: "常州", NTG: "南通", HAK: "海口", SYX: "三亚", WNZ: "温州", JJN: "泉州", LHW: "兰州", DYG: "张家界", KWE: "贵阳", NNG: "南宁", KWL: "桂林",
 };
-// 중국 노선 = 국제선 중 일본·동남아 등이 아닌 모든 노선 (중국 본토·홍콩·마카오·대만). 새 중국 노선이 생겨도 자동으로 잡힌다.
-const NOT_CHINA = new Set(["FUK","KIX","NRT","HND","NGO","CTS","OKA","KMJ","KOJ","FSZ","SIN","BKK","DMK","KUL","BKI","SGN","HAN","DAD","CXR","PQC","MNL","CEB","CRK","DPS","CGK","ULN","VVO","GUM","SPN"]);
-function isChina(c) { return c.line === "I" && !NOT_CHINA.has(c.city); }
-function cityZh(c) { return CITY_ZH[c.city] || c.cityEn || c.cityKo; }
+// 중국 노선 = 중국 본토·홍콩·마카오·대만 공항 (전국 공항 모두 이 목록으로 가림)
+const CHINA = new Set(("PEK PKX PVG SHA CAN SZX CTU TFU CKG KMG XIY HGH NKG WUH CSX TAO DLC SHE HRB CGQ YNJ TSN CGO TNA YNT WEH " +
+  "XMN FOC JJN WNZ NGB WUX CZX NTG YTY YNZ HFE KHN TYN SJW HET URC LHW INC XNN KWE NNG KWL HAK SYX DYG LYI JNG RIZ HSN MDG " +
+  "DQA JMU DDG LYG HDG JIL BAV ZUH SWA LJG DLU JHG XUZ WEF TXN JDZ YIW LUZ KOW HYN JUZ ZHA BHY LZH YIH ENH XFN SHS DAT BPE " +
+  "TVS SQD HUZ JGS YCU LLF CIH NDG HLD KHG AKU HMI KRL NAY ZQZ " +
+  "HKG MFM TPE TSA KHH RMQ TNN HUN KNH MZG").split(" "));
+function isChina(c) { return c.line === "I" && CHINA.has(c.city); }
+// 전국 공항 (제주 말고 국제선이 있는 공항)
+const AP_KO = { CJU: "제주", ICN: "인천", GMP: "김포", PUS: "김해", TAE: "대구", CJJ: "청주", MWX: "무안", YNY: "양양" };
+const AP_ZH = { CJU: "济州", ICN: "仁川", GMP: "首尔金浦", PUS: "釜山金海", TAE: "大邱", CJJ: "清州", MWX: "务安", YNY: "襄阳" };
+const OTHER_KAC = ["GMP", "PUS", "TAE", "CJJ", "MWX", "YNY"];
+function cityZh(c) { return CITY_ZH[c.city] || c.cityZh || c.cityEn || c.cityKo; }
 
 function kstNow() { return new Date(Date.now() + 9 * 3600 * 1000); }
 function ymd(d) { return d.toISOString().slice(0, 10); }
 
-async function fetchList(io, date) {
+async function fetchList(io, date, ap = "CJU", raw = false) {
   const body = new URLSearchParams({
-    pInoutGbn: io, pAirport: "CJU", pGbn: "", pActDate: date,
+    pInoutGbn: io, pAirport: ap, pGbn: "", pActDate: date,
     pSthourMin: "00:00", pEnhourMin: "23:59", pCity: "", pAirline: "", pAirlinenum: "", p0: "",
   });
   const r = await fetch(API, {
@@ -41,8 +50,80 @@ async function fetchList(io, date) {
     },
   });
   if (!r.ok) throw new Error("airport " + r.status);
+  if (raw) return r.arrayBuffer();
   const j = await r.json();
   return (j.data && j.data.list) || [];
+}
+
+// 큰 자료를 통째로 읽지 않고, 결항·지연 글자가 있는 편만 골라 읽는다 (무료 Cloudflare 계산 시간 한도 때문)
+function pickObjects(ab, patterns) {
+  const B = Buffer.from(ab), out = [];
+  for (const p of patterns) {
+    const pat = Buffer.from(p);
+    let i = 0;
+    while ((i = B.indexOf(pat, i)) !== -1) {
+      const s = B.lastIndexOf("{", i), e = B.indexOf("}", i);
+      if (s < 0 || e < 0) break;
+      try { out.push(JSON.parse(B.toString("utf8", s, e + 1))); } catch (err) {}
+      i = e + 1;
+    }
+  }
+  return out;
+}
+
+// 한국공항공사 공항(김포·김해·대구·청주·무안·양양)의 중국 노선 결항·지연
+async function kacChina(ap, date) {
+  const seen = new Map();
+  for (const io of ["O", "I"]) {
+    const ab = await fetchList(io, date, ap, true);
+    for (const x of pickObjects(ab, ["결항", "지연"])) {
+      const key = x.CDSR_YN === "Y" && x.CDSR_MST_FL_NM ? x.CDSR_MST_FL_NM : x.AIR_FLN;
+      const c = { ap, io, fln: key, time: x.STD, city: x.CITY, cityKo: x.VIA_KOR, cityEn: x.VIA_ENG, line: x.LINE, rmk: x.RMK_KOR || "" };
+      if (!/결항|지연/.test(c.rmk)) continue; // 사전결항·결항·지연 모두
+      if (isChina(c) && !seen.has(io + key)) seen.set(io + key, c);
+    }
+  }
+  return [...seen.values()];
+}
+
+// 인천공항 중국 노선 결항·지연 (인천국제공항공사 홈페이지 출발·도착 시간표)
+async function icnChina(date) {
+  const d = date.replace(/-/g, "");
+  const out = [];
+  for (const [io, path] of [["O", "dep/ap_ko/getDepPasSchList"], ["I", "arr/ap_ko/getArrPasSchList"]]) {
+    const body = new URLSearchParams({ siteId: "ap_ko", langSe: "ko", curDate: d, daySel: d, fromTime: "0000", toTime: "2359",
+      startTime: "0000", endTime: "2359", airport: "", airline: "", airplane: "", termId: "" });
+    const r = await fetch("https://www.airport.kr/" + path + ".do", {
+      method: "POST", body,
+      headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest",
+        "Referer": "https://www.airport.kr/ap_ko/869/subview.do", "User-Agent": "Mozilla/5.0" },
+    });
+    if (!r.ok) throw new Error("icn " + r.status);
+    const seen = new Set();
+    for (const x of pickObjects(await r.arrayBuffer(), ["결항", "지연"])) {
+      if (x.codeshare === "Slave" || !/결항|지연/.test(x.stattxt || "") || seen.has(x.fnumber)) continue; // 공동운항은 한 편으로
+      seen.add(x.fnumber);
+      const c = { ap: "ICN", io, fln: x.fnumber, time: (x.stime || "").replace(":", ""), city: x.p1code, cityKo: x.airportName1Ko,
+        cityZh: (x.airportName1Ch || "").replace(/\/\s*/g, ""), cityEn: x.airportName1En, line: x.typeOfFlight, rmk: x.stattxt || "" };
+      if (isChina(c)) out.push(c);
+    }
+  }
+  return out;
+}
+
+// 제주 말고 전국 공항 중국 노선 (한 공항이 안 열려도 나머지는 보여 줌)
+async function nationwideChina(date) {
+  const errors = [];
+  const parts = await Promise.all([icnChina(date), ...OTHER_KAC.map(ap => kacChina(ap, date))]
+    .map((p, k) => p.catch(e => { errors.push((k ? OTHER_KAC[k - 1] : "ICN") + " " + e.message); return []; })));
+  const list = parts.flat().sort((a, b) => a.time.localeCompare(b.time));
+  return { list, errors };
+}
+
+function route(c, lang = "ko") {
+  const ap = lang === "zh" ? AP_ZH[c.ap || "CJU"] : AP_KO[c.ap || "CJU"];
+  const city = lang === "zh" ? cityZh(c) : c.cityKo;
+  return c.io === "O" ? `${ap}→${city}` : `${city}→${ap}`;
 }
 
 // 공동운항(같은 비행기에 편명 여러 개)은 한 편으로 센다
@@ -133,20 +214,21 @@ async function check(env, force = false) {
     const cLevel = Math.max(0, ...CANCEL_LEVELS.filter(l => cancelTotal >= l));
     const dLevel = label === "오늘" ? Math.max(0, ...DELAY_LEVELS.filter(l => s.delayCount >= l)) : 0;
     const cap = caption(s, label, at);
-    const rec = { ...s, label, at, cancelTotal, caption: cap };
+    const nat = await nationwideChina(date);
+    const rec = { ...s, label, at, cancelTotal, caption: cap, nat: nat.list, natErr: nat.errors };
     await env.STATE.put("last:" + label, JSON.stringify(rec), { expirationTtl: 3 * 86400 });
     results.push(rec);
     let reason = "";
     if (cLevel > state.c) reason = `결항 ${cancelTotal}편`;
     else if (dLevel > state.d) reason = `지연 ${s.delayCount}편`;
     // 중국 노선 결항·지연: 0편이 아니면, 새로 결항·지연된 편이 생길 때마다 알림 (지연→결항으로 바뀌어도 알림)
-    const chinaNow = [...s.cancel.filter(isChina), ...s.chinaDelay].sort((x, y) => x.time.localeCompare(y.time));
-    const ckey = c => c.fln + "|" + (c.rmk.includes("결항") ? "C" : "D");
+    const chinaNow = [...s.cancel.filter(isChina), ...s.chinaDelay, ...nat.list].sort((x, y) => x.time.localeCompare(y.time));
+    const ckey = c => (c.ap && c.ap !== "CJU" ? c.ap + "|" : "") + c.fln + "|" + (c.rmk.includes("결항") ? "C" : "D");
     const chinaKey = "china:" + date;
     const chinaSeen = new Set(JSON.parse((await env.STATE.get(chinaKey)) || "[]"));
     const chinaNew = chinaNow.filter(c => !chinaSeen.has(ckey(c)));
     if (chinaNew.length || (force && label === "오늘" && chinaNow.length)) {
-      await notifyChina(env, label, rec, chinaNow, chinaNew);
+      await notifyChina(env, label, rec, chinaNow, chinaNew, ckey);
       await env.STATE.put(chinaKey, JSON.stringify([...new Set([...chinaSeen, ...chinaNow.map(ckey)])]), { expirationTtl: 3 * 86400 });
     }
     if (reason || (force && label === "오늘")) {
@@ -157,11 +239,17 @@ async function check(env, force = false) {
   return results;
 }
 
-async function notifyChina(env, label, rec, all, fresh) {
+async function notifyChina(env, label, rec, all, fresh, ckey) {
   const nC = all.filter(c => c.rmk.includes("결항")).length, nD = all.length - nC;
-  const line = c => `${fresh.includes(c) ? "🆕 " : ""}${hhmm(c.time)} ${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${c.rmk}`;
-  return push(env, `🇨🇳 ${label}(${mdKo(rec.date)}) 중국 노선 결항 ${nC}편·지연 ${nD}편` + (fresh.length ? ` (새로 ${fresh.length}편)` : " (시험)"),
-    [`${rec.at} 기준`, ...all.map(line), "눌러서 중국어 캡션 초안 보기"].join("\n"),
+  const nJ = all.filter(c => !c.ap || c.ap === "CJU").length;
+  const freshKeys = new Set(fresh.map(ckey));
+  const line = c => `${freshKeys.has(ckey(c)) ? "🆕 " : ""}${hhmm(c.time)} ${route(c)} ${c.fln} ${c.rmk}`;
+  // 새로 생긴 편을 먼저, 휴대폰 알림이 너무 길어지지 않게 25줄까지
+  const sorted = [...all.filter(c => freshKeys.has(ckey(c))), ...all.filter(c => !freshKeys.has(ckey(c)))];
+  const lines = sorted.slice(0, 25).map(line);
+  if (sorted.length > 25) lines.push(`… 외 ${sorted.length - 25}편 (페이지에서 전부 보기)`);
+  return push(env, `🇨🇳 ${label}(${mdKo(rec.date)}) 전국 중국 노선 결항 ${nC}편·지연 ${nD}편 (제주 ${nJ}편)` + (fresh.length ? ` · 새로 ${fresh.length}편` : " (시험)"),
+    [`${rec.at} 기준 · 인천·김포·김해·제주·대구·청주·무안·양양`, ...lines, "눌러서 중국어 캡션 초안 보기"].join("\n"),
     ["cn", "airplane"]);
 }
 
@@ -230,16 +318,34 @@ function dailyCaption(wl, days, at) {
       fKo.push(`▪️${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${hhmm(c.time)} ${st[1]}`);
     }
   }
+  // 제주 말고 다른 한국 공항의 중국 노선: 결항은 한 편씩, 지연은 공항별 숫자만 (캡션이 너무 길어지지 않게)
+  for (const r of days) {
+    const nat = r.nat || [];
+    const can = nat.filter(c => c.rmk.includes("결항")), del = nat.filter(c => !c.rmk.includes("결항"));
+    const dZh = r.label === "내일" ? "明天" : "今天";
+    if (!nat.length) {
+      if (r.label === "오늘") { fZh.push(`🇰🇷韩国其他机场 中国航线${dZh}正常`); fKo.push(`🇰🇷다른 한국 공항 중국 노선 ${r.label} 정상`); }
+      continue;
+    }
+    fZh.push(`🇰🇷韩国其他机场 中国航线${dZh}(${md(r.date)})：取消 ${can.length} · 延误 ${del.length}`);
+    fKo.push(`🇰🇷다른 한국 공항 중국 노선 ${r.label}(${mdKo(r.date)}): 결항 ${can.length} · 지연 ${del.length}`);
+    for (const c of can) { fZh.push(`▪️${route(c, "zh")} ${c.fln} ${hhmm(c.time)} 取消`); fKo.push(`▪️${route(c)} ${c.fln} ${hhmm(c.time)} 결항`); }
+    if (del.length) {
+      const by = {}; for (const c of del) by[c.ap] = (by[c.ap] || 0) + 1;
+      fZh.push(`⏰延误：` + Object.entries(by).map(([a, n]) => `${AP_ZH[a]} ${n}班`).join(" · "));
+      fKo.push(`⏰지연: ` + Object.entries(by).map(([a, n]) => `${AP_KO[a]} ${n}편`).join(" · "));
+    }
+  }
   const tZh = [...new Set([...(wl && wl.list.length ? tips(wl.caption.zh) : []), "💡出发前请先确认航空公司的短信和App通知"])].slice(0, 4);
   const tKo = [...new Set([...(wl && wl.list.length ? tips(wl.caption.ko) : []), "💡출발 전에 항공사 문자와 앱 알림을 먼저 확인하세요"])].slice(0, 4);
   const today = days[0] ? days[0].date : "";
   const zh = [`📰济州今日消息｜${today ? md(today) : ""}`, `今天济州的天气预警和航班情况都整理在这里了，正在济州或要来、要离开济州的朋友，出门前先看一眼～`, ``,
     ...(wZh.length ? wZh : [`⚠️截至${at}，济州没有天气预警`]), ``, ...fZh, ``, ...tZh,
-    `不知道该联系哪里？告诉我你的情况或航班号，我帮你查～`, `📊信息来源：韩国气象厅、韩国机场公社`, ``,
+    `不知道该联系哪里？告诉我你的情况或航班号，我帮你查～`, `📊信息来源：韩国气象厅、韩国机场公社、仁川国际机场公社`, ``,
     `👉主页有济州失物找回指南，在济州遇到问题可以先来看看`, `#济州岛 #济州天气 #济州机场 #济州旅行 #济州自由行`].join("\n");
   const ko = [`📰제주 오늘 소식｜${today ? mdKo(today) : ""}`, `오늘 제주 기상특보와 항공편 상황을 여기에 다 모았어요. 제주에 있거나 오고 가실 분들은 나가기 전에 한번 보세요～`, ``,
     ...(wKo.length ? wKo : [`⚠️${at} 기준 제주 기상특보 없음`]), ``, ...fKo, ``, ...tKo,
-    `어디에 연락할지 모르겠으면 상황이나 편명을 알려 주세요, 찾아 드릴게요～`, `📊출처: 한국 기상청, 한국공항공사`, ``,
+    `어디에 연락할지 모르겠으면 상황이나 편명을 알려 주세요, 찾아 드릴게요～`, `📊출처: 한국 기상청, 한국공항공사, 인천국제공항공사`, ``,
     `👉프로필에 제주 분실물 찾기 안내가 있어요, 제주에서 문제가 생기면 먼저 둘러보세요`, `#제주도 #제주날씨 #제주공항 #제주여행 #제주자유여행`].join("\n");
   return { zh, ko };
 }
@@ -262,11 +368,26 @@ async function page(env) {
       <h3>중국어 캡션 초안 <button onclick="navigator.clipboard.writeText(this.parentNode.nextElementSibling.innerText);this.textContent='복사됨 ✓'">복사</button></h3>
       <pre>${esc(wl.caption.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(wl.caption.ko)}</pre>` : "<p>지금 제주에 내려진 특보가 없어요.</p>"}</section>`);
   }
+  for (const r of days) {
+    const nat = r.nat || [];
+    const jeju = [...r.cancel.filter(isChina), ...(r.chinaDelay || [])].map(c => ({ ...c, ap: "CJU" }));
+    const all = [...jeju, ...nat];
+    const byAp = {};
+    for (const c of all) (byAp[c.ap] = byAp[c.ap] || []).push(c);
+    const order = ["ICN", "GMP", "PUS", "CJU", "TAE", "CJJ", "MWX", "YNY"].filter(a => byAp[a]);
+    const nC = all.filter(c => c.rmk.includes("결항")).length;
+    const tables = order.map(a => `<h3>${AP_KO[a]} <small>${byAp[a].length}편</small></h3><table>` +
+      byAp[a].sort((x, y) => x.time.localeCompare(y.time)).map(c => `<tr><td>${hhmm(c.time)}</td><td>${c.io === "O" ? "출발 →" : "도착 ←"} ${esc(c.cityKo)} <small>${esc(cityZh(c))}</small></td><td>${esc(c.fln)}</td><td${c.rmk.includes("결항") ? ' style="color:#d33;font-weight:700"' : ""}>${esc(c.rmk)}</td></tr>`).join("") + `</table>`).join("");
+    blocks.push(`<section><h2>🇨🇳 전국 중국 노선 ${r.label} ${mdKo(r.date)} <small>${r.at} 기준 · 인천·김포·김해·제주·대구·청주·무안·양양</small></h2>
+      <p class="big">결항 <b>${nC}</b>편 · 지연 <b>${all.length - nC}</b>편 <span>(중국 본토·홍콩·마카오·대만, 중국에서 오는 편 + 중국으로 가는 편)</span></p>
+      ${tables || "<p>결항·지연된 중국 노선이 없어요.</p>"}
+      ${r.natErr && r.natErr.length ? `<p><small>⚠️ 이번에 못 읽은 공항: ${esc(r.natErr.join(", "))} (다음 10분에 다시 봐요)</small></p>` : ""}</section>`);
+  }
   for (const label of ["오늘", "내일"]) {
     const r = JSON.parse((await env.STATE.get("last:" + label)) || "null");
     if (!r) continue;
     const rows = [...r.cancel, ...(r.chinaDelay || [])].map(c => `<tr><td>${hhmm(c.time)}</td><td>${c.io === "O" ? "출발 →" : "도착 ←"} ${esc(c.cityKo)}${isChina(c) ? " 🇨🇳" : ""}</td><td>${esc(c.fln)}</td><td>${esc(c.rmk)}</td></tr>`).join("");
-    blocks.push(`<section><h2>${label} ${mdKo(r.date)} <small>${r.at} 기준</small></h2>
+    blocks.push(`<section><h2>✈️ 제주공항 ${label} ${mdKo(r.date)} <small>${r.at} 기준</small></h2>
       <p class="big">결항 <b>${r.cancelTotal}</b>편 <span>(출발 ${r.cancelDep} · 도착 ${r.cancelArr})</span> · 지연 <b>${r.delayCount}</b>편 · 전체 ${r.total}편</p>
       ${rows ? `<details><summary>결항·중국 노선 지연 목록 보기</summary><table>${rows}</table></details>` : ""}
       <h3>중국어 캡션 초안 <button onclick="navigator.clipboard.writeText(this.parentNode.nextElementSibling.innerText);this.textContent='복사됨 ✓'">복사</button></h3>
@@ -281,7 +402,7 @@ h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weig
 pre{white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:12px;font-size:14px;line-height:1.6}pre.ko{color:#555}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #eee;padding:6px 4px}
 button{border:0;background:#ff2442;color:#fff;border-radius:8px;padding:4px 12px;font-size:13px;margin-left:6px}
-</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나, 중국 노선(홍콩·마카오·대만 포함)이 1편이라도 새로 결항·지연되거나, 전체 결항이 20편을 넘으면 휴대폰으로 알려요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요(첫 문단까지 다 써 둠).</p>
+</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나, 전국 공항(인천·김포·김해·제주·대구·청주·무안·양양)의 중국 노선(홍콩·마카오·대만 포함, 오는 편·가는 편 모두)이 1편이라도 새로 결항·지연되거나, 전체 결항이 20편을 넘으면 휴대폰으로 알려요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요(첫 문단까지 다 써 둠).</p>
 ${blocks.join("") || "<p>아직 확인한 자료가 없어요.</p>"}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
