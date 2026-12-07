@@ -106,15 +106,18 @@ def mapimg(v):
 py = MY + MH + 26
 nd = len(DAYS); dy = py + 40; bw = (MW - (nd - 1) * 12) / nd; CH = 300
 WTOP = 150  # 카드 안 물결 칸 시작(카드 위에서부터)
+# (2026-12-08 피그마 「제주_강수예보_실시간_1208-1210_피그마 2」 node 318:240 모양) 큰 제목·날짜를 가운데, 맨 아래 출처 줄
+TITLE = '济州实时天气'  # 제주 실시간 날씨 (피그마 한국어 제목을 중국어로)
+SRCLINE = f'数据来源：韩国气象厅 短期预报（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市'
 STATIC = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(STATIC)
-d.text((MX, 70), '济州岛各地区 实时降水概率', font=f(FB, 64), fill=INK)
-d.text((MX, 160), f'{RANGE} · 每小时变化', font=f(FR, 34), fill=SUB)
+d.text(((W - d.textlength(TITLE, font=f(FB, 80))) / 2, 35), TITLE, font=f(FB, 80), fill=INK)
+d.text(((W - d.textlength(RANGE, font=f(FB, 55))) / 2, 156), RANGE, font=f(FB, 55), fill=SUB)
 ly = dy + CH + 22; x = MX
 for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可能下雨']):
     d.rounded_rectangle((x, ly, x + 34, ly + 34), 6, fill=col, outline=(180, 180, 180))
     d.text((x + 46, ly - 4), name, font=f(FR, 32), fill=INK)
     x += 46 + d.textlength(name, font=f(FR, 32)) + 44
-# 출처 줄은 영상에서 뺌(2026-12-07 요청) → 출처는 캡션에 적는다
+d.text((MX, 1372), SRCLINE, font=f(FR, 26), fill=SUB)  # 출처 줄 (2026-12-08 피그마 디자인에 다시 들어감)
 
 SS = 2  # 물결은 2배로 그려 줄여서 매끄럽게
 BACK = (172, 211, 245); FRONT = (66, 151, 222)
@@ -169,7 +172,7 @@ def make_svg(tpos, fno, path):
     buf = io.BytesIO(); mapimg(v).save(buf, 'PNG'); b64 = base64.b64encode(buf.getvalue()).decode()
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
          f'<rect id="배경" width="{W}" height="{H}" fill="{hx(BG)}"/>',
-         '<g id="제목">', T(MX, 70, '济州岛各地区 实时降水概率', FB, 64, INK), T(MX, 160, f'{RANGE} · 每小时变化', FR, 34, SUB), '</g>',
+         '<g id="제목">', T((W - f(FB, 80).getlength(TITLE)) / 2, 35, TITLE, FB, 80, INK), T((W - f(FB, 55).getlength(RANGE)) / 2, 156, RANGE, FB, 55, SUB), '</g>',
          f'<g id="지도"><image x="{MX}" y="{MY}" width="{MW}" height="{MH}" xlink:href="data:image/png;base64,{b64}"/>',
          f'<rect x="{MX}" y="{MY}" width="{MW}" height="{MH}" fill="none" stroke="{hx((205, 200, 190))}" stroke-width="2"/></g>', '<g id="지명">']
     for lat, lon, s, size in [(33.47, 126.52, '济州市', 34), (33.36, 126.53, '汉拿山', 28), (33.27, 126.56, '西归浦市', 34), (33.44, 126.86, '城山', 28)]:
@@ -201,7 +204,7 @@ def make_svg(tpos, fno, path):
     for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可能下雨']):
         o.append(f'<rect x="{x:.1f}" y="{ly}" width="34" height="34" rx="6" fill="{hx(col)}" stroke="#b4b4b4"/>'); o.append(T(x + 46, ly - 4, name, FR, 32, INK))
         x += 46 + f(FR, 32).getlength(name) + 44
-    o += ['</g>', '</svg>']
+    o += ['</g>', T(MX, 1372, SRCLINE, FR, 26, SUB), '</svg>']
     open(path, 'w', encoding='utf-8').write(chr(10).join(o))
 
 def frame(tpos, fno):
@@ -237,6 +240,11 @@ ff = imageio_ffmpeg.get_ffmpeg_exe()
 total = HOLD0 + (len(KEYS) - 1) * PER + HOLD1
 # 썸네일(미리보기·피그마 SVG) = 섬이 파랗게 '일부만' 찬 시간(파란 칸이 섬의 절반쯤), 전부 파란 장면은 쓰지 않음 (2026-12-07 요청)
 best = min(range(len(KEYS)), key=lambda i: abs(float(np.mean(FIELDS[i][LAND > 0.5] >= 40)) - 0.5))
+# 캡션 쓰기용 요약: 시간별 섬 위 강수확률(상위 10%)·파란 칸(40%↑) 비율, 날짜별 최고 확률·기온, 발표시각
+json.dump({'issued_kst': META['issued_kst'], 'days': {str(k): {'pop': round(v), 'tmp': TMP.get(k)} for k, v in dprob.items()},
+           'hourly': {TIMES[k].strftime('%m-%d %H:00'): {'p90': round(float(np.percentile(v[LAND > 0.5], 90))), 'rain_area': round(float(np.mean(v[LAND > 0.5] >= 40)) * 100)}
+                      for k, v in zip(KEYS, FIELDS)}},
+          open(MP4.replace('.mp4', '_요약.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 if os.environ.get('THUMB_ONLY'):  # 영상 없이 썸네일·SVG만 다시 만들기
     n = HOLD0 + best * PER; tpos = float(best)
     frame(tpos, n).save(MP4.replace('.mp4', '_미리보기.png')); make_svg(tpos, n, MP4.replace('.mp4', '_피그마.svg'))
