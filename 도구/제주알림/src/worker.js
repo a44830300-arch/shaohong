@@ -1,5 +1,7 @@
 // 제주라이브 결항 알림 — 10분마다 제주공항 운항 정보를 보고, 결항·지연이 많아지면 휴대폰으로 알린다.
-// 자료: 한국공항공사 제주공항 출발/도착 안내 (로그인·열쇠 필요 없음)
+// 자료: 한국공항공사 제주공항 출발/도착 안내, 기상청 특보 (로그인·열쇠 필요 없음)
+
+import { fetchJejuWarnings, warningKey, warningCaption } from "./warning.js";
 
 const API = "https://www.airport.co.kr/jeju/ajaxf/frPryInfoSvc/getPryInfoList.do";
 const CANCEL_LEVELS = [20, 40, 80, 150, 250]; // 결항 몇 편부터 알릴지 (평소 하루 5~15편)
@@ -142,18 +144,40 @@ async function check(env, force = false) {
 
 async function notify(env, label, rec, reason) {
   const china = rec.cancel.filter(c => CHINA_SIDE.has(c.city)).length;
+  const wl = JSON.parse((await env.STATE.get("last:wrn")) || "null");
+  const wtxt = wl && wl.list.length ? `
+지금 제주 특보: ${[...new Set(wl.list.map(w => w.type + " " + w.level))].join(", ")}` : "";
+  return push(env, `✈️ 제주공항 ${label} ${reason}`,
+    `${rec.at} 기준 · 결항 ${rec.cancelTotal}편(출발 ${rec.cancelDep}·도착 ${rec.cancelArr}) · 지연 ${rec.delayCount}편` +
+      (china ? ` · 중국 쪽 결항 ${china}편` : "") + wtxt + `
+눌러서 중국어 캡션 초안 보기`, ["airplane", "rotating_light"]);
+}
+
+// 기상청 특보: 제주 쪽 특보가 새로 나오면 알림
+async function checkWarnings(env, force = false) {
+  const at = kstNow().toISOString().slice(11, 16);
+  const list = await fetchJejuWarnings();
+  const cap = warningCaption(list, at);
+  await env.STATE.put("last:wrn", JSON.stringify({ at, list, caption: cap }), { expirationTtl: 3 * 86400 });
+  const seen = new Set(JSON.parse((await env.STATE.get("wrn:seen")) || "[]"));
+  const fresh = list.filter(w => !seen.has(warningKey(w)));
+  if (fresh.length || (force && list.length)) {
+    const show = fresh.length ? fresh : list;
+    const heavy = show.some(w => w.level === "경보");
+    await push(env, `⚠️ 제주 ${[...new Set(show.map(w => w.type + " " + w.level + (w.level === "예비" ? "특보" : "")))].join(", ")}${fresh.length ? "" : " (시험)"}`,
+      show.map(w => `${w.region} · ${w.level === "예비" ? w.effective + " 예상" : w.issued + " 발표"}`).join("\n") + `
+눌러서 중국어 캡션 초안 보기`,
+      ["warning", heavy ? "rotating_light" : "cloud"]);
+  }
+  await env.STATE.put("wrn:seen", JSON.stringify(list.map(warningKey)), { expirationTtl: 7 * 86400 });
+  return list;
+}
+
+async function push(env, title, message, tags) {
   const r = await fetch("https://ntfy.sh/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      topic: env.NTFY_TOPIC,
-      title: `✈️ 제주공항 ${label} ${reason}`,
-      message: `${rec.at} 기준 · 결항 ${rec.cancelTotal}편(출발 ${rec.cancelDep}·도착 ${rec.cancelArr}) · 지연 ${rec.delayCount}편` +
-        (china ? ` · 중국 쪽 결항 ${china}편` : "") + `\n눌러서 중국어 캡션 초안 보기`,
-      click: env.PAGE_URL,
-      priority: 5,
-      tags: ["airplane", "rotating_light"],
-    }),
+    body: JSON.stringify({ topic: env.NTFY_TOPIC, title, message, click: env.PAGE_URL, priority: 5, tags }),
   });
   const t = await r.text();
   console.log("ntfy", r.status, t.slice(0, 200));
@@ -164,6 +188,14 @@ function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 
 async function page(env) {
   const blocks = [];
+  const wl = JSON.parse((await env.STATE.get("last:wrn")) || "null");
+  if (wl) {
+    const rows = wl.list.map(w => `<tr><td><b>${esc(w.type)} ${esc(w.level)}</b></td><td>${esc(w.region)}</td><td>${w.level === "예비" ? esc(w.effective) + " 예상" : esc(w.issued) + " 발표"}${w.release ? "<br><small>해제 예고 " + esc(w.release) + "</small>" : ""}</td></tr>`).join("");
+    blocks.push(`<section><h2>⚠️ 제주 기상특보 <small>${wl.at} 확인</small></h2>
+      ${rows ? `<table>${rows}</table>
+      <h3>중국어 캡션 초안 <button onclick="navigator.clipboard.writeText(this.parentNode.nextElementSibling.innerText);this.textContent='복사됨 ✓'">복사</button></h3>
+      <pre>${esc(wl.caption.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(wl.caption.ko)}</pre>` : "<p>지금 제주에 내려진 특보가 없어요.</p>"}</section>`);
+  }
   for (const label of ["오늘", "내일"]) {
     const r = JSON.parse((await env.STATE.get("last:" + label)) || "null");
     if (!r) continue;
@@ -175,7 +207,7 @@ async function page(env) {
       <pre>${esc(r.caption.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(r.caption.ko)}</pre></section>`);
   }
   return new Response(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>제주공항 결항 알림</title><style>
+<title>제주 결항·특보 알림</title><style>
 body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f6f9;color:#222;max-width:720px;margin:auto}
 section{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}
 h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weight:400;font-size:13px}h3{font-size:15px;margin:16px 0 6px}
@@ -183,14 +215,20 @@ h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weig
 pre{white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:12px;font-size:14px;line-height:1.6}pre.ko{color:#555}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #eee;padding:6px 4px}
 button{border:0;background:#ff2442;color:#fff;border-radius:8px;padding:4px 12px;font-size:13px;margin-left:6px}
-</style></head><body><h1>✈️ 제주공항 결항 알림</h1><p>10분마다 한국공항공사 자료로 바뀌어요. 결항 20편부터 휴대폰으로 알려요.</p>
+</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나 결항이 20편을 넘으면 휴대폰으로 알려요.</p>
 ${blocks.join("") || "<p>아직 확인한 자료가 없어요.</p>"}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(check(env)); },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(checkWarnings(env).catch(e => console.log("wrn", e.message)).then(() => check(env)));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === "/check-wrn") {
+      const l = await checkWarnings(env, url.searchParams.get("test") === "1");
+      return Response.json(l);
+    }
     if (url.pathname === "/check") {
       const r = await check(env, url.searchParams.get("test") === "1");
       return Response.json(r.map(x => ({ label: x.label, date: x.date, cancel: x.cancelTotal, delay: x.delayCount })));
