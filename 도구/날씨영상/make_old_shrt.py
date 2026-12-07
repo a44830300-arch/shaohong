@@ -107,7 +107,7 @@ py = MY + MH + 26
 nd = len(DAYS); dy = py + 40; bw = (MW - (nd - 1) * 12) / nd; CH = 300
 WTOP = 150  # 카드 안 물결 칸 시작(카드 위에서부터)
 STATIC = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(STATIC)
-d.text((MX, 70), '济州岛各地区 逐时降水概率', font=f(FB, 64), fill=INK)
+d.text((MX, 70), '济州岛各地区 实时降水概率', font=f(FB, 64), fill=INK)
 d.text((MX, 160), f'{RANGE} · 每小时变化', font=f(FR, 34), fill=SUB)
 ly = dy + CH + 22; x = MX
 for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可能下雨']):
@@ -146,11 +146,63 @@ def card(dd, today, phase, rise):
             s = f'{lab} {val}°C'; fn = f(FB, 30); w = g.textlength(s, font=fn)
             g.text(((cw - w) / 2, 72 + k * 38), s, font=fn, fill=c)
     s = f'降水 {round(dprob[dd] * rise)}%'; fn = f(FB, 34); w = g.textlength(s, font=fn)
-    on = (ch - lvl) > 72  # 물이 충분히 차면 물 안(흰 글씨), 아니면 물결 위(검은 글씨)
-    ty = ch - 58 if on else lvl - 66
-    g.text(((cw - w) / 2, ty), s, font=fn, fill=(255, 255, 255) if on else INK,
-           stroke_width=2 if on else 0, stroke_fill=(40, 110, 200))
+    g.text(((cw - w) / 2, ch - 58), s, font=fn, fill=INK)  # 강수확률 글씨는 모든 칸 같은 자리·같은 색(통일감, 2026-12-07 요청)
     return lay
+
+def wave_paths(dd, phase):  # 피그마 SVG용 물결 (card()와 같은 계산, 카드 안 좌표)
+    cw, ch = int(bw), CH; p = dprob[dd]; zone = ch - WTOP - 6; lvl = ch - zone * p / 100; out = []
+    for col, amp, lam, off, dyy in [(BACK, 7, 170, 1.7, -5), (FRONT, 9, 220, 0.0, 0)]:
+        pts = [(0, ch)] + [(xx, lvl + dyy + amp * math.sin(2 * math.pi * xx / lam + phase * (1.3 if col is BACK else 1) + off) * (0.4 + 0.6 * min(1, p / 15))) for xx in range(0, cw + 1, 2)] + [(cw, ch)]
+        if p > 0.5: out.append((col, 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + ' Z'))
+    return out
+
+def make_svg(tpos, fno, path):
+    # 피그마에서 고칠 수 있게 글자는 모두 글자로, 지도(색칠된 섬)만 그림으로 넣는다
+    import base64
+    from xml.sax.saxutils import escape
+    hx = lambda c: '#%02x%02x%02x' % tuple(c)
+    def T(x, y, s, fp, size, col, extra=''):
+        asc = f(fp, size).getmetrics()[0]; bold = 'bold' if fp == FB else 'normal'
+        return (f'<text xml:space="preserve" x="{x:.1f}" y="{y + asc:.1f}" font-family="Microsoft YaHei" font-weight="{bold}" '
+                f'font-size="{size}" fill="{hx(col)}"{extra}>{escape(s)}</text>')
+    i = min(int(tpos), len(KEYS) - 1); v = FIELDS[i]; t = TIMES[KEYS[i]]
+    buf = io.BytesIO(); mapimg(v).save(buf, 'PNG'); b64 = base64.b64encode(buf.getvalue()).decode()
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+         f'<rect id="배경" width="{W}" height="{H}" fill="{hx(BG)}"/>',
+         '<g id="제목">', T(MX, 70, '济州岛各地区 实时降水概率', FB, 64, INK), T(MX, 160, f'{RANGE} · 每小时变化', FR, 34, SUB), '</g>',
+         f'<g id="지도"><image x="{MX}" y="{MY}" width="{MW}" height="{MH}" xlink:href="data:image/png;base64,{b64}"/>',
+         f'<rect x="{MX}" y="{MY}" width="{MW}" height="{MH}" fill="none" stroke="{hx((205, 200, 190))}" stroke-width="2"/></g>', '<g id="지명">']
+    for lat, lon, s, size in [(33.47, 126.52, '济州市', 34), (33.36, 126.53, '汉拿山', 28), (33.27, 126.56, '西归浦市', 34), (33.44, 126.86, '城山', 28)]:
+        x, y = to_xy(lat, lon); w = f(FB, size).getlength(s)
+        o.append(T(x - w / 2, y - size / 2, s, FB, size, (255, 255, 255), ' stroke="#ffffff" stroke-width="10" stroke-linejoin="round"'))
+        o.append(T(x - w / 2, y - size / 2, s, FB, size, INK))
+    o.append('</g>')
+    s = f'{t.month}月{t.day}日 {WD[t.weekday()]}  {t:%H}:00'; tw = f(FB, 44).getlength(s); bx, by = MX + 24, MY + 24
+    o += ['<g id="시간 배지">', f'<rect x="{bx}" y="{by}" width="{tw + 48:.1f}" height="78" rx="18" fill="{hx(INK)}"/>', T(bx + 24, by + 10, s, FB, 44, (255, 255, 255)), '</g>',
+          '<g id="진행 막대">', f'<rect x="{MX}" y="{py}" width="{MW}" height="12" rx="6" fill="{hx((225, 220, 210))}"/>',
+          f'<rect x="{MX}" y="{py}" width="{max(12, int(MW * tpos / (len(KEYS) - 1)))}" height="12" rx="6" fill="{hx(BLUE)}"/>', '</g>']
+    phase = fno / FPS * 2 * math.pi / 2.2
+    for j, dd in enumerate(DAYS):
+        cw, ch = int(bw), CH; ox = int(MX + j * (bw + 12)); today = dd == t.date()
+        o.append(f'<g id="날짜 칸 {dd.month}.{dd.day}" transform="translate({ox},{dy})">')
+        o.append(f'<clipPath id="c{j}"><rect width="{cw}" height="{ch}" rx="16"/></clipPath>')
+        o.append(f'<rect width="{cw}" height="{ch}" rx="16" fill="#ffffff"/>')
+        o.append(f'<g id="물결" clip-path="url(#c{j})">' + ''.join(f'<path d="{pd}" fill="{hx(col)}"/>' for col, pd in wave_paths(dd, phase + j * 1.1)) + '</g>')
+        o.append(f'<rect x="{2.5 if today else 0.5}" y="{2.5 if today else 0.5}" width="{cw - (5 if today else 1)}" height="{ch - (5 if today else 1)}" rx="16" fill="none" stroke="{hx(BLUE if today else (205, 200, 190))}" stroke-width="{5 if today else 1}"/>')
+        s1, s2 = f'{dd.month}.{dd.day}', WD[dd.weekday()]; w1, w2 = f(FB, 42).getlength(s1), f(FR, 28).getlength(s2); x0 = (cw - w1 - 12 - w2) / 2
+        o += [T(x0, 12, s1, FB, 42, INK), T(x0 + w1 + 12, 24, s2, FR, 28, SUB)]
+        if dd in TMP:
+            hi, lo = TMP[dd]
+            for k, (lab, val, c) in enumerate([('最高', hi, (229, 71, 77)), ('最低', lo, (40, 110, 200))]):
+                s = f'{lab} {val}°C'; o.append(T((cw - f(FB, 30).getlength(s)) / 2, 72 + k * 38, s, FB, 30, c))
+        s = f'降水 {round(dprob[dd])}%'; o.append(T((cw - f(FB, 34).getlength(s)) / 2, ch - 58, s, FB, 34, INK))
+        o.append('</g>')
+    o.append('<g id="범례">'); x = MX
+    for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可能下雨']):
+        o.append(f'<rect x="{x:.1f}" y="{ly}" width="34" height="34" rx="6" fill="{hx(col)}" stroke="#b4b4b4"/>'); o.append(T(x + 46, ly - 4, name, FR, 32, INK))
+        x += 46 + f(FR, 32).getlength(name) + 44
+    o += ['</g>', T(MX, H - 70, f'数据来源：韩国气象厅 短期预报（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市', FR, 26, SUB), '</svg>']
+    open(path, 'w', encoding='utf-8').write(chr(10).join(o))
 
 def frame(tpos, fno):
     i = min(int(tpos), len(KEYS) - 1); a = tpos - i
@@ -190,6 +242,7 @@ for n in range(total):
     tpos = min(max(0, (n - HOLD0) / PER), len(KEYS) - 1)
     fr = frame(tpos, n)
     p.stdin.write(fr.tobytes())
-    if n == HOLD0 + best * PER: fr.save(MP4.replace('.mp4', '_미리보기.png'))
+    if n == HOLD0 + best * PER:
+        fr.save(MP4.replace('.mp4', '_미리보기.png')); make_svg(tpos, n, MP4.replace('.mp4', '_피그마.svg'))
 p.stdin.close(); p.wait()
 print(len(KEYS), '시간', TIMES[KEYS[0]], '~', TIMES[KEYS[-1]], f'{total / FPS:.1f}초', {str(k): round(v) for k, v in dprob.items()}, TMP and {str(k): v for k, v in TMP.items()}, '->', MP4)
