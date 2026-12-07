@@ -78,7 +78,7 @@ function hhmm(t) { return t ? t.slice(0, 2) + ":" + t.slice(2) : ""; }
 function md(date) { const [, m, d] = date.split("-"); return `${+m}月${+d}日`; }
 function mdKo(date) { const [, m, d] = date.split("-"); return `${+m}/${+d}`; }
 
-// 중국어 캡션 초안 (첫 문단은 강정준비준이 직접 씀)
+// 중국어 캡션 초안 (제주라이브용이라 첫 문단도 크리링이 씀, 첫 문단 직접 쓰기는 나들로그만)
 function caption(s, label, at) {
   const cancelTotal = s.cancelDep + s.cancelArr;
   const china = s.cancel.filter(isChina);
@@ -86,7 +86,7 @@ function caption(s, label, at) {
   const chinaKo = china.map(c => `${c.io === "O" ? "제주→" + c.cityKo : c.cityKo + "→제주"} ${c.fln} ${hhmm(c.time)}`);
   const zh = [
     `✈️济州机场航班动态｜${md(s.date)}`,
-    `✍️【첫 문단: 강정준비준 직접 쓰기】`,
+    `${label === "내일" ? "明天" : "今天"}济州机场的航班情况整理好了${china.length ? "，中国航线有 " + china.length + " 班取消" : ""}，要坐飞机的朋友出发前先看一眼～`,
     ``,
     `📌截至${at}（韩国时间），济州机场${label === "내일" ? "明天" : "今天"}已有 ${cancelTotal} 个航班取消`,
     `🛫出发取消 ${s.cancelDep} · 🛬到达取消 ${s.cancelArr} · ⏰延误 ${s.delayCount}`,
@@ -102,7 +102,7 @@ function caption(s, label, at) {
   ].join("\n");
   const ko = [
     `✈️제주공항 항공편 상황｜${mdKo(s.date)}`,
-    `✍️【첫 문단: 강정준비준 직접 쓰기】`,
+    `${label === "내일" ? "내일" : "오늘"} 제주공항 항공편 상황을 정리했어요${china.length ? ", 중국 노선 " + china.length + "편이 결항됐어요" : ""}. 비행기 타실 분들은 출발 전에 한번 보세요～`,
     ``,
     `📌${at}(한국 시간) 기준, 제주공항 ${label === "내일" ? "내일" : "오늘"} 항공편 ${cancelTotal}편이 결항됐어요`,
     `🛫출발 결항 ${s.cancelDep} · 🛬도착 결항 ${s.cancelArr} · ⏰지연 ${s.delayCount}`,
@@ -233,11 +233,11 @@ function dailyCaption(wl, days, at) {
   const tZh = [...new Set([...(wl && wl.list.length ? tips(wl.caption.zh) : []), "💡出发前请先确认航空公司的短信和App通知"])].slice(0, 4);
   const tKo = [...new Set([...(wl && wl.list.length ? tips(wl.caption.ko) : []), "💡출발 전에 항공사 문자와 앱 알림을 먼저 확인하세요"])].slice(0, 4);
   const today = days[0] ? days[0].date : "";
-  const zh = [`📰济州今日消息｜${today ? md(today) : ""}`, `✍️【첫 문단: 강정준비준 직접 쓰기】`, ``,
+  const zh = [`📰济州今日消息｜${today ? md(today) : ""}`, `今天济州的天气预警和航班情况都整理在这里了，正在济州或要来、要离开济州的朋友，出门前先看一眼～`, ``,
     ...(wZh.length ? wZh : [`⚠️截至${at}，济州没有天气预警`]), ``, ...fZh, ``, ...tZh,
     `不知道该联系哪里？告诉我你的情况或航班号，我帮你查～`, `📊信息来源：韩国气象厅、韩国机场公社`, ``,
     `👉主页有济州失物找回指南，在济州遇到问题可以先来看看`, `#济州岛 #济州天气 #济州机场 #济州旅行 #济州自由行`].join("\n");
-  const ko = [`📰제주 오늘 소식｜${today ? mdKo(today) : ""}`, `✍️【첫 문단: 강정준비준 직접 쓰기】`, ``,
+  const ko = [`📰제주 오늘 소식｜${today ? mdKo(today) : ""}`, `오늘 제주 기상특보와 항공편 상황을 여기에 다 모았어요. 제주에 있거나 오고 가실 분들은 나가기 전에 한번 보세요～`, ``,
     ...(wKo.length ? wKo : [`⚠️${at} 기준 제주 기상특보 없음`]), ``, ...fKo, ``, ...tKo,
     `어디에 연락할지 모르겠으면 상황이나 편명을 알려 주세요, 찾아 드릴게요～`, `📊출처: 한국 기상청, 한국공항공사`, ``,
     `👉프로필에 제주 분실물 찾기 안내가 있어요, 제주에서 문제가 생기면 먼저 둘러보세요`, `#제주도 #제주날씨 #제주공항 #제주여행 #제주자유여행`].join("\n");
@@ -281,7 +281,7 @@ h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weig
 pre{white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:12px;font-size:14px;line-height:1.6}pre.ko{color:#555}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #eee;padding:6px 4px}
 button{border:0;background:#ff2442;color:#fff;border-radius:8px;padding:4px 12px;font-size:13px;margin-left:6px}
-</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나, 중국 노선(홍콩·마카오·대만 포함)이 1편이라도 새로 결항·지연되거나, 전체 결항이 20편을 넘으면 휴대폰으로 알려요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요.</p>
+</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나, 중국 노선(홍콩·마카오·대만 포함)이 1편이라도 새로 결항·지연되거나, 전체 결항이 20편을 넘으면 휴대폰으로 알려요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요(첫 문단까지 다 써 둠).</p>
 ${blocks.join("") || "<p>아직 확인한 자료가 없어요.</p>"}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 

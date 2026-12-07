@@ -88,7 +88,7 @@ export function warningCaption(list, at) {
   const titleZh = types.map(t => (TYPE[t] || { zh: t }).zh).join("·");
   const zh = [
     `⚠️济州天气预警｜${titleZh}`,
-    `✍️【첫 문단: 강정준비준 직접 쓰기】`,
+    `济州现在发布了${titleZh}预警，正在济州或准备来济州的朋友，今天出门、坐飞机、坐船前先看看这条～`,
     ``,
     `📌韩国气象厅${atZh}（韩国时间）发布：`,
     ...lines.map(l => l.zh),
@@ -101,7 +101,7 @@ export function warningCaption(list, at) {
   ].join("\n");
   const ko = [
     `⚠️제주 날씨 특보｜${types.join("·")}`,
-    `✍️【첫 문단: 강정준비준 직접 쓰기】`,
+    `제주에 지금 ${types.join("·")} 특보가 나왔어요. 제주에 있거나 제주에 올 분들은 오늘 나가거나 비행기·배 타기 전에 이 글을 먼저 보세요～`,
     ``,
     `📌한국 기상청 ${atKo}(한국 시간) 발표:`,
     ...lines.map(l => l.ko),
