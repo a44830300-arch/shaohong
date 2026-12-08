@@ -107,7 +107,7 @@ py = MY + MH + 26
 nd = len(DAYS); dy = py + 40; bw = (MW - (nd - 1) * 12) / nd; CH = 300
 WTOP = 150  # 카드 안 물결 칸 시작(카드 위에서부터)
 # (2026-12-08 피그마 「제주_강수예보_실시간_1208-1210_피그마 2」 node 318:240 모양) 큰 제목·날짜를 가운데, 맨 아래 출처 줄
-TITLE = '济州实时天气'  # 제주 실시간 날씨 (피그마 한국어 제목을 중국어로)
+TITLE = '济州明天天气'  # 제주 내일 날씨 (2026-12-08 바꿈, 전에는 济州实时天气)
 SRCLINE = f'数据来源：韩国气象厅 短期预报（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市'
 STATIC = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(STATIC)
 d.text(((W - d.textlength(TITLE, font=f(FB, 80))) / 2, 35), TITLE, font=f(FB, 80), fill=INK)
