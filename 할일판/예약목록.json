@@ -1,0 +1,124 @@
+{
+ "saved": "2026-12-08T18:19:26+09:00",
+ "items": [
+  {
+   "taskId": "daily-weather-map",
+   "title": "【매일 07:00】제주 구역별 날씨지도 (오늘부터 4일, 07:30 올림)",
+   "description": "매일 아침 7시, 오늘~3일 뒤 날씨 세트(날씨지도+분실물 안내)를 분실물 피그마에 등록 (지금은 그만둠)",
+   "cronExpression": "0 7 * * *",
+   "enabled": false,
+   "lastRunAt": "2026-11-29T02:09:18.794Z"
+  },
+  {
+   "taskId": "xhs-track-1129-1130-2w",
+   "title": "【게시글 분석】济州天气11.30-12.13 · 2주",
+   "description": "날씨달력 11.30~12.13 게시 2주 뒤 분석",
+   "fireAt": "2026-12-13T02:30:00.000Z",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T02:30:00.000Z"
+  },
+  {
+   "taskId": "xhs-track-1129-1946-2w",
+   "title": "【게시글 분석】济州节庆日历11.30-12.20 · 2주",
+   "description": "축제달력 11.30~12.20 게시 2주 뒤 분석하고 정리",
+   "fireAt": "2026-12-13T10:46:00.000Z",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T10:46:00.000Z"
+  },
+  {
+   "taskId": "xhs-track-1129-1946-1w",
+   "title": "【게시글 분석】济州节庆日历11.30-12.20 · 1주",
+   "description": "축제달력 11.30~12.20 게시 1주 뒤 분석",
+   "fireAt": "2026-12-06T10:46:00.000Z",
+   "enabled": false,
+   "lastRunAt": "2026-12-06T10:46:59.883Z"
+  },
+  {
+   "taskId": "gosi-local-9th-schedule-2027",
+   "title": "【매주 월 12:00】2027 지방직 9급 일정 확인 후 캘린더 추가",
+   "description": "2027 지방직 9급 시험일정이 공고되면 구글 캘린더에 자동 추가 (할일판2에 표시)",
+   "cronExpression": "0 12 * * 1",
+   "enabled": true,
+   "nextRunAt": "2026-12-14T03:08:26.000Z",
+   "lastRunAt": "2026-12-07T06:27:47.973Z"
+  },
+  {
+   "taskId": "weekly-lostfound-sheet-report",
+   "title": "【매주 일 11시】분실물 시트 주간 분석",
+   "description": "제주라이브 분실물 시트(정산표·LostReport)의 지난주 접수·결제자·금액 상세를 분석해 원드라이브 제주라이브 폴더에 엑셀로 저장한다",
+   "cronExpression": "0 11 * * 0",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T02:13:03.000Z",
+   "lastRunAt": "2026-12-06T03:10:03.071Z"
+  },
+  {
+   "taskId": "weekly-sunday-100q-mock",
+   "title": "【매주 일 08:00】국어·영어 50문항 모의고사",
+   "description": "2027 9급 구조(과목당 25문항)로 국어·영어 50문항(55분) 모의고사를 만들고, 채점 기록의 조절 사항을 반영한다",
+   "cronExpression": "0 8 * * 0",
+   "enabled": true,
+   "nextRunAt": "2026-12-12T23:00:50.000Z",
+   "lastRunAt": "2026-12-06T03:10:03.301Z"
+  },
+  {
+   "taskId": "blog-xhs-weekly-download",
+   "title": "【매주 일요일】블로그 맛집 사진 4개 다운로드",
+   "description": "네이버 블로그 smile0300 맛집 게시글 4개 사진을 샤오홍슈용 가게별 폴더로 다운로드(영업 여부 확인 포함)",
+   "cronExpression": "0 10 * * 0",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T01:12:26.000Z",
+   "lastRunAt": "2026-12-06T03:12:32.576Z"
+  },
+  {
+   "taskId": "daily-jeju-rain-video",
+   "title": "【매일 6:20】제주라이브 비 올 확률 영상 (합본)",
+   "description": "제주라이브 매일 게시글 = 비 영상 4개 + 맨 끝 분실물 안내를 합친 합본 영상 하나 + 제목·캡션을 OneDrive 날씨 폴더에 저장",
+   "cronExpression": "13 6 * * *",
+   "enabled": false,
+   "lastRunAt": "2026-12-03T03:17:24.952Z"
+  },
+  {
+   "taskId": "visitjeju-festival-update",
+   "title": "【매주 일·목 9시】비짓제주 새 축제 → 할일판 축제 탭",
+   "description": "비짓제주 축제·행사 목록에서 새 축제를 찾아 할일판 앱 🎪 축제 탭에 '새 축제 후보'로 넣는다",
+   "cronExpression": "0 9 * * 0,4",
+   "enabled": true,
+   "nextRunAt": "2026-12-10T00:13:55.000Z",
+   "lastRunAt": "2026-12-06T03:13:32.120Z"
+  },
+  {
+   "taskId": "jeju-youth-support-watch",
+   "title": "【매주 월·목 9시】제주 청년 창업·취업 지원 행사 찾기",
+   "description": "제주 청년 창업·취업·직업 지원(지원금·활동비·무료교육) 새 모집 공고를 찾아 강정준비준에게 알림",
+   "cronExpression": "0 9 * * 1,4",
+   "enabled": true,
+   "nextRunAt": "2026-12-10T00:04:28.000Z",
+   "lastRunAt": "2026-12-07T06:27:48.714Z"
+  },
+  {
+   "taskId": "daily-jeju-realtime-weather",
+   "title": "【매일 7:00→7:30 올림】제주라이브 济州实时天气 영상 + 제목·캡션",
+   "description": "제주라이브 매일 날씨 = 「济州明天天气」 영상(내일~3일 뒤, 1시간 간격 강수확률)과 제목·캡션을 OneDrive 날씨 폴더에 저장 (강정준비준이 7:30에 올림)",
+   "cronExpression": "0 7 * * *",
+   "enabled": true,
+   "nextRunAt": "2026-12-08T22:00:35.000Z",
+   "lastRunAt": "2026-12-08T02:11:16.276Z"
+  },
+  {
+   "taskId": "daily-jeju-lostfound-count",
+   "title": "【매일 8시】제주라이브 어제 분실물 숫자 (경찰 습득물)",
+   "description": "경찰민원24 습득물 검색에서 어제 제주 습득물 숫자를 세고, 피그마 분실물 속보 카드를 채워 PNG로 저장한다.",
+   "cronExpression": "0 8 * * *",
+   "enabled": true,
+   "nextRunAt": "2026-12-08T23:01:19.000Z"
+  }
+ ],
+ "extra": [
+  {
+   "id": "jeju-alert",
+   "title": "제주공항 결항·지연 + 기상특보 + 중국 노선 감시",
+   "every": "10분마다 (24시간)",
+   "desc": "Cloudflare jeju-alert — 기준을 넘으면 휴대폰 ntfy 알림. https://jeju-alert.todo-board-e5ay.workers.dev"
+  }
+ ]
+}

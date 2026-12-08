@@ -180,7 +180,7 @@ details.fold > summary .cnt { font-family: var(--font-num); font-size: 13px; col
 /* ── 앱 탭 (2026-11-28: 스케줄표 + 샤오홍슈 작업목록을 한 앱 두 페이지로) ── */
 body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 body:not([data-tab="xhs"]) > .wrap, body:not([data-tab="xhs"]) > .toast { display: none !important; }
-body:not([data-tab="schedule"]) > #schedule-app, body:not([data-tab="fest"]) > #fest-app { display: none; }
+body:not([data-tab="schedule"]) > #schedule-app, body:not([data-tab="fest"]) > #fest-app, body:not([data-tab="sched"]) > #sched-app { display: none; }
 .apptabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; justify-content: center; gap: 6px;
   padding: 6px max(16px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--line); }
@@ -740,10 +740,12 @@ document.addEventListener("visibilitychange", () => {
 
 <div id="schedule-app"></div>
 <div id="fest-app"></div>
+<div id="sched-app"></div>
 <nav class="apptabs" role="tablist" aria-label="페이지">
   <button type="button" role="tab" data-tab="schedule"><span>🗓️</span>스케줄</button>
   <button type="button" role="tab" data-tab="xhs"><span>📮</span>샤오홍슈 작업목록</button>
   <button type="button" role="tab" data-tab="fest"><span>🎪</span>축제 날짜</button>
+  <button type="button" role="tab" data-tab="sched"><span>⏰</span>예약표</button>
 </nav>
 <script>
 /* 스케줄 페이지 (원본 할일판2/index.html) */
@@ -1797,6 +1799,278 @@ render();
 })();
 
 })();
+/* ⏰ 예약표 페이지 (원본 할일판/예약표.html, 2026-12-08) */
+(() => {
+const HOST = document.getElementById("sched-app");
+const ROOT = HOST.attachShadow({ mode: "open" });
+ROOT.innerHTML = "<style>*, *::before, *::after { box-sizing: border-box; }\n:host { display: block; min-height: 100vh; }\n[hidden] { display: none !important; }\n\n/* \u23f0 \uc608\uc57d\ud45c (2026-12-08 \uc694\uccad): \"\uc608\uc57d\uc774 \ub108\ubb34 \ub9ce\uc544\uc11c \ubb34\uc2a8 \uc694\uc77c\uc5d0 \uc5b4\ub5a4 \uac8c \uc788\ub294\uc9c0 \ubaa8\ub974\uaca0\uc5b4\" \u2192 \ud06c\ub9ac\ub9c1 \uc608\uc57d \uc791\uc5c5\uc744 \uc694\uc77c\ubcc4\ub85c.\n   \uc608\uc57d\uc774 \ub298\uac70\ub098 \ubc14\ub00c\uba74 \uc800\uc808\ub85c \ubc18\uc601: \ud06c\ub9ac\ub9c1\uc774 \uc608\uc57d \ubaa9\ub85d\uc744 \ubcfc \ub54c\ub9c8\ub2e4 \ud560\uc77c\ud310/\uc608\uc57d\ud45c_\uc800\uc7a5.py(hook)\uac00 \uc800\uc7a5 \uce78\uc744 \uac31\uc2e0.\n   \uc800\uc7a5 \uce78: sched/list {saved, items:[{taskId,title,description,cronExpression,fireAt,enabled,nextRunAt,lastRunAt}], extra:[{id,title,every,desc}]}\n   \uc800\uc7a5 \uce78\uc774 \ube44\uba74 \ub9cc\ub4e4 \ub54c \ub123\uc5b4 \ub454 SEED(\ud560\uc77c\ud310/\uc608\uc57d\ubaa9\ub85d.json)\ub97c \ubcf4\uc5ec \uc90c. \ud654\uba74\uc740 \uc77d\uae30\ub9cc \ud55c\ub2e4(\uc608\uc57d\uc744 \ubc14\uafb8\uc9c0 \uc54a\uc74c). */\n:host {\n  --bg: #f6f7f5; --surface: #ffffff; --line: #dfe3de; --fg: #1f2622; --muted: #66706a;\n  --accent: #c2412d; --accent-soft: #fbe7e2; --pine: #2f7d5b; --pine-soft: #dff0e7; --sky: #2d6ea8; --sky-soft: #e2edf8;\n  --font-body: \"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", system-ui, sans-serif;\n  --font-num: \"IBM Plex Mono\", ui-monospace, Menlo, monospace;\n}\n@media (prefers-color-scheme: dark) { :host {\n  --bg: #151a17; --surface: #1d2420; --line: #2f3833; --fg: #e9eee9; --muted: #9aa59e;\n  --accent: #ff7a63; --accent-soft: #3d2420; --pine: #6cc79b; --pine-soft: #1d3329; --sky: #7db4e8; --sky-soft: #1c2b3a; color-scheme: dark } }\n:host([data-theme=\"dark\"]) {\n  --bg: #151a17; --surface: #1d2420; --line: #2f3833; --fg: #e9eee9; --muted: #9aa59e;\n  --accent: #ff7a63; --accent-soft: #3d2420; --pine: #6cc79b; --pine-soft: #1d3329; --sky: #7db4e8; --sky-soft: #1c2b3a; color-scheme: dark }\n* { box-sizing: border-box; }\n:host { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }\n[hidden] { display: none !important; }\n.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px; display: grid; gap: 22px; }\n.wrap > * { min-width: 0; }\nh1 { margin: 0; font-size: 26px; font-weight: 700; }\nh1 small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }\nh2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\nh2 small { font-weight: 500; color: var(--muted); font-size: 13px; }\n.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }\n.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); }\n.chip.red { background: var(--accent-soft); border-color: transparent; color: var(--accent); }\n.chip.pine { background: var(--pine-soft); border-color: transparent; color: var(--pine); }\n\n/* \uc694\uc77c 7\uce78: \ub113\uc73c\uba74 \uac00\ub85c 7\uc904, \uc881\uc73c\uba74 \ud55c \uc904\uc529 */\n.week { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }\n.day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 6px; align-content: start; }\n.day.today { border: 2px solid var(--accent); }\n.day h3 { margin: 0; font-size: 15px; display: flex; align-items: baseline; gap: 6px; }\n.day h3 small { font-size: 12px; font-weight: 600; color: var(--accent); }\n.day h3 .n { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 500; }\n.day .none { font-size: 13px; color: var(--muted); }\n\n.it { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%; }\n.it:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n.it .tm { font-family: var(--font-num); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--fg); padding-top: 1px; }\n.it .tt { font-size: 13.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }\n.it .tg { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }\n.tg.daily { background: var(--pine-soft); color: var(--pine); }\n.tg.once { background: var(--sky-soft); color: var(--sky); }\n.it .ds { grid-column: 2; font-size: 12.5px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }\n.it.daily { background: transparent; border: 1px dashed var(--line); }\n.it.daily .tt { font-weight: 500; }\n.it.off { opacity: .55; }\n.it.off .tt { text-decoration: line-through; }\n\n.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; }\n.opts { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }\n.opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }\ndetails summary { cursor: pointer; font-weight: 700; font-size: 15px; }\n.foot { font-size: 12.5px; color: var(--muted); }\n</style>" + "</head>\n<body>\n<div class=\"wrap\">\n  <header>\n    <h1>\u23f0 \uc608\uc57d\ud45c<small>\ud06c\ub9ac\ub9c1\uc774 \uc815\ud574\uc9c4 \uc2dc\uac04\uc5d0 \ud63c\uc790 \ud558\ub294 \uc77c \u00b7 \uc694\uc77c\ubcc4\ub85c \ubd10\uc694 (\uc608\uc57d\uc774 \ub298\uba74 \uc800\uc808\ub85c \ub4e4\uc5b4\uc640\uc694)</small></h1>\n    <div class=\"chips\" id=\"s-chips\"></div>\n  </header>\n\n  <section>\n    <h2>\ud83d\udcc5 \uc694\uc77c\ubcc4 <small>\u00b7 \ube68\uac04 \ud14c\ub450\ub9ac = \uc624\ub298 \u00b7 \uc810\uc120 = \ub9e4\uc77c \ud558\ub294 \uc77c \u00b7 \ub204\ub974\uba74 \uc124\uba85</small></h2>\n    <div class=\"opts\">\n      <label><input type=\"checkbox\" id=\"s-daily\" checked> \ub9e4\uc77c \ud558\ub294 \uc77c\ub3c4 \uc694\uc77c\ub9c8\ub2e4 \ubcf4\uae30</label>\n      <label><input type=\"checkbox\" id=\"s-off\"> \uaebc \ub454 \uc608\uc57d\ub3c4 \ubcf4\uae30</label>\n    </div>\n    <div class=\"week\" id=\"s-week\" style=\"margin-top:10px\"></div>\n  </section>\n\n  <section id=\"s-once-sec\">\n    <h2>\ud83d\udccc \ub0a0\uc9dc\uac00 \uc815\ud574\uc9c4 \ud55c \ubc88\uc9dc\ub9ac <small>\u00b7 \uac8c\uc2dc\uae00 \ubd84\uc11d \uc608\uc57d \ub4f1</small></h2>\n    <div class=\"box\" id=\"s-once\"></div>\n  </section>\n\n  <section id=\"s-extra-sec\">\n    <h2>\ud83d\udef0\ufe0f 24\uc2dc\uac04 \ub3c4\ub294 \uac10\uc2dc <small>\u00b7 \ud06c\ub9ac\ub9c1 \uc608\uc57d\uacfc \ub530\ub85c (Cloudflare)</small></h2>\n    <div class=\"box\" id=\"s-extra\"></div>\n  </section>\n\n  <section>\n    <details id=\"s-offbox\"><summary>\ud83d\udca4 \uaebc \ub454 \uc608\uc57d \u00b7 \ub05d\ub09c \ud55c \ubc88\uc9dc\ub9ac</summary><div class=\"box\" id=\"s-offlist\" style=\"margin-top:10px\"></div></details>\n  </section>\n\n  <p class=\"foot\" id=\"s-foot\"></p>\n</div>";
+
+const SEED = ({
+ "saved": "2026-12-08T18:19:26+09:00",
+ "items": [
+  {
+   "taskId": "daily-weather-map",
+   "title": "【매일 07:00】제주 구역별 날씨지도 (오늘부터 4일, 07:30 올림)",
+   "description": "매일 아침 7시, 오늘~3일 뒤 날씨 세트(날씨지도+분실물 안내)를 분실물 피그마에 등록 (지금은 그만둠)",
+   "cronExpression": "0 7 * * *",
+   "enabled": false,
+   "lastRunAt": "2026-11-29T02:09:18.794Z"
+  },
+  {
+   "taskId": "xhs-track-1129-1130-2w",
+   "title": "【게시글 분석】济州天气11.30-12.13 · 2주",
+   "description": "날씨달력 11.30~12.13 게시 2주 뒤 분석",
+   "fireAt": "2026-12-13T02:30:00.000Z",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T02:30:00.000Z"
+  },
+  {
+   "taskId": "xhs-track-1129-1946-2w",
+   "title": "【게시글 분석】济州节庆日历11.30-12.20 · 2주",
+   "description": "축제달력 11.30~12.20 게시 2주 뒤 분석하고 정리",
+   "fireAt": "2026-12-13T10:46:00.000Z",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T10:46:00.000Z"
+  },
+  {
+   "taskId": "xhs-track-1129-1946-1w",
+   "title": "【게시글 분석】济州节庆日历11.30-12.20 · 1주",
+   "description": "축제달력 11.30~12.20 게시 1주 뒤 분석",
+   "fireAt": "2026-12-06T10:46:00.000Z",
+   "enabled": false,
+   "lastRunAt": "2026-12-06T10:46:59.883Z"
+  },
+  {
+   "taskId": "gosi-local-9th-schedule-2027",
+   "title": "【매주 월 12:00】2027 지방직 9급 일정 확인 후 캘린더 추가",
+   "description": "2027 지방직 9급 시험일정이 공고되면 구글 캘린더에 자동 추가 (할일판2에 표시)",
+   "cronExpression": "0 12 * * 1",
+   "enabled": true,
+   "nextRunAt": "2026-12-14T03:08:26.000Z",
+   "lastRunAt": "2026-12-07T06:27:47.973Z"
+  },
+  {
+   "taskId": "weekly-lostfound-sheet-report",
+   "title": "【매주 일 11시】분실물 시트 주간 분석",
+   "description": "제주라이브 분실물 시트(정산표·LostReport)의 지난주 접수·결제자·금액 상세를 분석해 원드라이브 제주라이브 폴더에 엑셀로 저장한다",
+   "cronExpression": "0 11 * * 0",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T02:13:03.000Z",
+   "lastRunAt": "2026-12-06T03:10:03.071Z"
+  },
+  {
+   "taskId": "weekly-sunday-100q-mock",
+   "title": "【매주 일 08:00】국어·영어 50문항 모의고사",
+   "description": "2027 9급 구조(과목당 25문항)로 국어·영어 50문항(55분) 모의고사를 만들고, 채점 기록의 조절 사항을 반영한다",
+   "cronExpression": "0 8 * * 0",
+   "enabled": true,
+   "nextRunAt": "2026-12-12T23:00:50.000Z",
+   "lastRunAt": "2026-12-06T03:10:03.301Z"
+  },
+  {
+   "taskId": "blog-xhs-weekly-download",
+   "title": "【매주 일요일】블로그 맛집 사진 4개 다운로드",
+   "description": "네이버 블로그 smile0300 맛집 게시글 4개 사진을 샤오홍슈용 가게별 폴더로 다운로드(영업 여부 확인 포함)",
+   "cronExpression": "0 10 * * 0",
+   "enabled": true,
+   "nextRunAt": "2026-12-13T01:12:26.000Z",
+   "lastRunAt": "2026-12-06T03:12:32.576Z"
+  },
+  {
+   "taskId": "daily-jeju-rain-video",
+   "title": "【매일 6:20】제주라이브 비 올 확률 영상 (합본)",
+   "description": "제주라이브 매일 게시글 = 비 영상 4개 + 맨 끝 분실물 안내를 합친 합본 영상 하나 + 제목·캡션을 OneDrive 날씨 폴더에 저장",
+   "cronExpression": "13 6 * * *",
+   "enabled": false,
+   "lastRunAt": "2026-12-03T03:17:24.952Z"
+  },
+  {
+   "taskId": "visitjeju-festival-update",
+   "title": "【매주 일·목 9시】비짓제주 새 축제 → 할일판 축제 탭",
+   "description": "비짓제주 축제·행사 목록에서 새 축제를 찾아 할일판 앱 🎪 축제 탭에 '새 축제 후보'로 넣는다",
+   "cronExpression": "0 9 * * 0,4",
+   "enabled": true,
+   "nextRunAt": "2026-12-10T00:13:55.000Z",
+   "lastRunAt": "2026-12-06T03:13:32.120Z"
+  },
+  {
+   "taskId": "jeju-youth-support-watch",
+   "title": "【매주 월·목 9시】제주 청년 창업·취업 지원 행사 찾기",
+   "description": "제주 청년 창업·취업·직업 지원(지원금·활동비·무료교육) 새 모집 공고를 찾아 강정준비준에게 알림",
+   "cronExpression": "0 9 * * 1,4",
+   "enabled": true,
+   "nextRunAt": "2026-12-10T00:04:28.000Z",
+   "lastRunAt": "2026-12-07T06:27:48.714Z"
+  },
+  {
+   "taskId": "daily-jeju-realtime-weather",
+   "title": "【매일 7:00→7:30 올림】제주라이브 济州实时天气 영상 + 제목·캡션",
+   "description": "제주라이브 매일 날씨 = 「济州明天天气」 영상(내일~3일 뒤, 1시간 간격 강수확률)과 제목·캡션을 OneDrive 날씨 폴더에 저장 (강정준비준이 7:30에 올림)",
+   "cronExpression": "0 7 * * *",
+   "enabled": true,
+   "nextRunAt": "2026-12-08T22:00:35.000Z",
+   "lastRunAt": "2026-12-08T02:11:16.276Z"
+  },
+  {
+   "taskId": "daily-jeju-lostfound-count",
+   "title": "【매일 8시】제주라이브 어제 분실물 숫자 (경찰 습득물)",
+   "description": "경찰민원24 습득물 검색에서 어제 제주 습득물 숫자를 세고, 피그마 분실물 속보 카드를 채워 PNG로 저장한다.",
+   "cronExpression": "0 8 * * *",
+   "enabled": true,
+   "nextRunAt": "2026-12-08T23:01:19.000Z"
+  }
+ ],
+ "extra": [
+  {
+   "id": "jeju-alert",
+   "title": "제주공항 결항·지연 + 기상특보 + 중국 노선 감시",
+   "every": "10분마다 (24시간)",
+   "desc": "Cloudflare jeju-alert — 기준을 넘으면 휴대폰 ntfy 알림. https://jeju-alert.todo-board-e5ay.workers.dev"
+  }
+ ]
+});
+const $ = (id) => ROOT.getElementById(id);
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
+let data = null;
+const opened = new Set();
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getMonth() + 1}/${d.getDate()} (${DAYS[d.getDay()]})`;
+const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+// cron 한 칸 풀기: "*", "0,4", "1-5", "*/2"
+function field(s, lo, hi, isDow) {
+  if (s === "*" || s === "?") return null;
+  const out = new Set();
+  for (const part of s.split(",")) {
+    let [rng, step] = part.split("/"); step = +step || 1;
+    let [a, b] = rng === "*" ? [lo, hi] : rng.split("-").map(Number);
+    if (b == null || isNaN(b)) b = step > 1 ? hi : a;
+    for (let i = a; i <= b; i += step) out.add(isDow && i === 7 ? 0 : i);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+// 예약 하나 → {kind: daily|weekly|monthly|once|other, days:[요일], times:["07:00"], label}
+function parse(t) {
+  if (t.fireAt) {
+    const d = new Date(t.fireAt);
+    return { kind: "once", date: d, times: [hm(d)], label: ymd(d) + " " + hm(d) };
+  }
+  const p = String(t.cronExpression || "").trim().split(/\s+/);
+  if (p.length < 5) return { kind: "other", days: [], times: [], label: t.cronExpression || "?" };
+  const mins = field(p[0], 0, 59) || [0], hrs = field(p[1], 0, 23);
+  const times = hrs ? hrs.flatMap((hh) => mins.map((mm) => `${pad(hh)}:${pad(mm)}`)) : ["매시 " + mins.map(pad).join(",") + "분"];
+  const dom = field(p[2], 1, 31), mon = field(p[3], 1, 12), dow = field(p[4], 0, 6, true);
+  if (dom || mon) return { kind: "monthly", days: [], times, label: (mon ? mon.join("·") + "월 " : "매월 ") + (dom ? dom.join("·") + "일 " : "") + times.join("·") };
+  if (!dow || dow.length === 7) return { kind: "daily", days: [0, 1, 2, 3, 4, 5, 6], times, label: "매일 " + times.join("·") };
+  return { kind: "weekly", days: dow, times, label: "매주 " + dow.map((d) => DAYS[d]).join("·") + " " + times.join("·") };
+}
+// 제목 앞 【매일 07:00】 같은 꼬리표는 시간 칸과 겹쳐서 뺌 (【게시글 분석】처럼 뜻이 있는 건 남김)
+const cleanTitle = (s) => String(s || "").replace(/^【([^】]*)】\s*/, (m, x) => (/매일|매주|[0-9]{1,2}[:시]|요일/.test(x) ? "" : m));
+
+function item(t, info, time, opts = {}) {
+  const key = t.taskId + "|" + (opts.day ?? "") + "|" + time;
+  const open = opened.has(key);
+  const cls = ["it", info.kind === "daily" && opts.inWeek ? "daily" : "", t.enabled === false ? "off" : ""].join(" ");
+  const tags = [];
+  if (info.kind === "daily" && opts.inWeek) tags.push(h("span", { class: "tg daily" }, "매일"));
+  if (info.kind === "once" && opts.inWeek) tags.push(h("span", { class: "tg once" }, "한 번"));
+  const next = t.nextRunAt && t.enabled !== false ? new Date(t.nextRunAt) : null;
+  return h("button", { type: "button", class: cls, "aria-expanded": String(open),
+      onclick: () => { open ? opened.delete(key) : opened.add(key); render(); } },
+    h("span", { class: "tm" }, time),
+    h("span", { class: "tt" }, cleanTitle(t.title) || t.taskId, tags),
+    open ? h("span", { class: "ds" }, t.description || "", h("br"), "🔁 " + info.label + (next ? " · 다음 " + ymd(next) + " " + hm(next) : "") + (t.enabled === false ? " · 지금은 꺼 둠" : "")) : null);
+}
+
+function render() {
+  const d = data || SEED || { items: [], extra: [] };
+  const items = (d.items || []).map((t) => ({ t, info: parse(t) }));
+  const showDaily = $("s-daily").checked, showOff = $("s-off").checked;
+  const now = new Date(), today = now.getDay();
+  const weekEnd = new Date(now); weekEnd.setDate(now.getDate() + 7);
+  const on = items.filter((x) => x.t.enabled !== false);
+
+  // 요일 칸
+  const week = ORDER.map((dw) => {
+    const rows = [];
+    for (const x of items) {
+      if (x.t.enabled === false && !showOff) continue;
+      if (x.info.kind === "weekly" || (x.info.kind === "daily" && showDaily)) {
+        if (x.info.days.includes(dw)) x.info.times.forEach((tm) => rows.push({ ...x, tm }));
+      } else if (x.info.kind === "once" && x.t.enabled !== false) {
+        // 앞으로 7일 안의 한 번짜리는 그 요일 칸에도 보여 줌
+        if (x.info.date >= now && x.info.date < weekEnd && x.info.date.getDay() === dw) rows.push({ ...x, tm: x.info.times[0] });
+      }
+    }
+    rows.sort((a, b) => a.tm.localeCompare(b.tm));
+    const own = rows.filter((r) => r.info.kind !== "daily").length;
+    return h("div", { class: "day" + (dw === today ? " today" : "") },
+      h("h3", {}, DAYS[dw] + "요일", dw === today ? h("small", {}, "오늘") : null, h("span", { class: "n" }, own ? "이날만 " + own + "개" : "")),
+      rows.length ? rows.map((r) => item(r.t, r.info, r.tm, { inWeek: true, day: dw })) : h("div", { class: "none" }, "없음"));
+  });
+  $("s-week").replaceChildren(...week);
+
+  // 한 번짜리 (앞으로)
+  const once = on.filter((x) => x.info.kind === "once" && x.info.date >= new Date(now - 6 * 3600e3)).sort((a, b) => a.info.date - b.info.date);
+  const monthly = on.filter((x) => x.info.kind === "monthly" || x.info.kind === "other");
+  $("s-once-sec").hidden = !once.length && !monthly.length;
+  $("s-once").replaceChildren(...once.map((x) => item(x.t, x.info, ymd(x.info.date) + " " + x.info.times[0])),
+    ...monthly.map((x) => item(x.t, x.info, x.info.label)));
+
+  // 24시간 감시
+  const extra = d.extra || [];
+  $("s-extra-sec").hidden = !extra.length;
+  $("s-extra").replaceChildren(...extra.map((e) => item({ taskId: e.id, title: e.title, description: e.desc }, { kind: "always", label: e.every }, e.every)));
+
+  // 꺼 둔 것
+  const off = items.filter((x) => x.t.enabled === false || (x.info.kind === "once" && x.info.date < new Date(now - 6 * 3600e3)));
+  $("s-offlist").replaceChildren(...(off.length ? off.map((x) => item(x.t, x.info, x.info.kind === "once" ? ymd(x.info.date) : x.info.label)) : [h("div", { class: "none" }, "없음")]));
+  $("s-offbox").querySelector("summary").textContent = `💤 꺼 둔 예약 · 끝난 한 번짜리 (${off.length})`;
+
+  // 요약
+  const todayN = on.filter((x) => (x.info.days || []).includes(today) || (x.info.kind === "once" && x.info.date.toDateString() === now.toDateString())).length;
+  const nexts = on.map((x) => x.t.nextRunAt && new Date(x.t.nextRunAt)).filter((v) => v && v > now).sort((a, b) => a - b);
+  const nx = nexts[0] && on.find((x) => x.t.nextRunAt && +new Date(x.t.nextRunAt) === +nexts[0]);
+  $("s-chips").replaceChildren(
+    h("span", { class: "chip pine" }, "켜진 예약 ", h("b", {}, on.length), "개"),
+    h("span", { class: "chip" }, "매일 ", h("b", {}, on.filter((x) => x.info.kind === "daily").length), " · 요일 ", h("b", {}, on.filter((x) => x.info.kind === "weekly").length), " · 한 번 ", h("b", {}, once.length)),
+    h("span", { class: "chip red" }, "오늘(" + DAYS[today] + ") ", h("b", {}, todayN), "개"),
+    nx ? h("span", { class: "chip" }, "다음: " + ymd(nexts[0]) + " " + hm(nexts[0]) + " " + cleanTitle(nx.t.title).slice(0, 18)) : null);
+  const saved = d.saved ? new Date(d.saved) : null;
+  $("s-foot").textContent = (saved ? "마지막 갱신 " + ymd(saved) + " " + hm(saved) + " · " : "") +
+    "시간은 크리링 예약에 적힌 시각이에요(실제로는 몇 분 늦게 시작할 수 있어요). 예약을 바꾸려면 크리링에게 말해 주세요.";
+}
+
+$("s-daily").addEventListener("change", render);
+$("s-off").addEventListener("change", render);
+try { const v = localStorage.getItem("sched-daily"); if (v != null) $("s-daily").checked = v === "1"; } catch {}
+$("s-daily").addEventListener("change", () => { try { localStorage.setItem("sched-daily", $("s-daily").checked ? "1" : "0"); } catch {} });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
+render();
+(async () => {
+  let db = null;
+  try { db = window.claude ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) return;
+  db.doc("sched/list").onSnapshot((snap) => {
+    if (!snap.exists && snap.metadata && snap.metadata.fromCache) return;
+    const d = snap.exists ? snap.data() || {} : null;
+    // 저장 칸이 만들 때 넣은 것보다 새것일 때만 바꿈
+    if (d && Array.isArray(d.items) && (!SEED || !SEED.saved || !d.saved || d.saved >= SEED.saved)) { data = d; render(); }
+  }, () => {});
+})();
+
+})();
 /* 탭 넘기기: 마지막으로 본 탭을 기억 (이 기기에만) */
 (() => {
   const tabs = document.querySelectorAll(".apptabs button");
@@ -1804,11 +2078,11 @@ render();
     document.body.dataset.tab = t;
     tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
     try { localStorage.setItem("app-tab", t); } catch {}
-    document.title = t === "schedule" ? "스케줄표" : t === "fest" ? "축제 날짜" : "샤오홍슈 작업목록";
+    document.title = t === "schedule" ? "스케줄표" : t === "fest" ? "축제 날짜" : t === "sched" ? "예약표" : "샤오홍슈 작업목록";
     window.scrollTo(0, 0);
     if (t === "schedule") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   };
-  const TABS = ["schedule", "xhs", "fest"];  // 🎪 축제 탭은 맨 오른쪽 (2026-12-01 요청)
+  const TABS = ["schedule", "xhs", "fest", "sched"];  // 🎪 축제 탭 다음에 ⏰ 예약표 (2026-12-08)
   let t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
   if (!t) { try { t = localStorage.getItem("app-tab"); } catch {} }
   show(TABS.includes(t) ? t : "schedule");

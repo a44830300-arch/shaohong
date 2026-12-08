@@ -1,4 +1,5 @@
-# 할일판 앱 만들기: 작업목록.html(샤오홍슈) + ../할일판2/index.html(스케줄) + 축제날짜.html(축제) → 할일판앱.html (탭 3개, 2026-12-01 축제 탭 추가)
+# 할일판 앱 만들기: 작업목록.html(샤오홍슈) + ../할일판2/index.html(스케줄) + 축제날짜.html(축제) + 예약표.html(⏰ 예약) → 할일판앱.html
+# (탭 4개, 2026-12-01 축제 탭 · 2026-12-08 예약표 탭 추가 — 예약표는 예약목록.json을 SEED로 넣음)
 # 스케줄·축제 페이지는 shadow DOM 안에 넣어 글씨체·색·아이디가 서로 섞이지 않게 한다.
 import re, pathlib
 D = pathlib.Path(__file__).parent
@@ -17,13 +18,16 @@ def embed(page):
     return css, html, js
 css2, html2, js2 = embed(p2)
 css3, html3, js3 = embed((D / "축제날짜.html").read_text(encoding="utf-8"))
+seed_path = D / "예약목록.json"
+seed = seed_path.read_text(encoding="utf-8") if seed_path.exists() else "null"
+css4, html4, js4 = embed((D / "예약표.html").read_text(encoding="utf-8").replace("/*SEED*/null", "(" + seed.strip() + ")"))
 fonts = "https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap"
 
 shell_css = """
 /* ── 앱 탭 (2026-11-28: 스케줄표 + 샤오홍슈 작업목록을 한 앱 두 페이지로) ── */
 body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 body:not([data-tab="xhs"]) > .wrap, body:not([data-tab="xhs"]) > .toast { display: none !important; }
-body:not([data-tab="schedule"]) > #schedule-app, body:not([data-tab="fest"]) > #fest-app { display: none; }
+body:not([data-tab="schedule"]) > #schedule-app, body:not([data-tab="fest"]) > #fest-app, body:not([data-tab="sched"]) > #sched-app { display: none; }
 .apptabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; justify-content: center; gap: 6px;
   padding: 6px max(16px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--line); }
@@ -38,10 +42,12 @@ body:not([data-tab="schedule"]) > #schedule-app, body:not([data-tab="fest"]) > #
 shell_html = """
 <div id="schedule-app"></div>
 <div id="fest-app"></div>
+<div id="sched-app"></div>
 <nav class="apptabs" role="tablist" aria-label="페이지">
   <button type="button" role="tab" data-tab="schedule"><span>🗓️</span>스케줄</button>
   <button type="button" role="tab" data-tab="xhs"><span>📮</span>샤오홍슈 작업목록</button>
   <button type="button" role="tab" data-tab="fest"><span>🎪</span>축제 날짜</button>
+  <button type="button" role="tab" data-tab="sched"><span>⏰</span>예약표</button>
 </nav>
 <script>
 /* 스케줄 페이지 (원본 할일판2/index.html) */
@@ -58,6 +64,13 @@ const ROOT = HOST.attachShadow({ mode: "open" });
 ROOT.innerHTML = %s + %s;
 %s
 })();
+/* ⏰ 예약표 페이지 (원본 할일판/예약표.html, 2026-12-08) */
+(() => {
+const HOST = document.getElementById("sched-app");
+const ROOT = HOST.attachShadow({ mode: "open" });
+ROOT.innerHTML = %s + %s;
+%s
+})();
 /* 탭 넘기기: 마지막으로 본 탭을 기억 (이 기기에만) */
 (() => {
   const tabs = document.querySelectorAll(".apptabs button");
@@ -65,11 +78,11 @@ ROOT.innerHTML = %s + %s;
     document.body.dataset.tab = t;
     tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
     try { localStorage.setItem("app-tab", t); } catch {}
-    document.title = t === "schedule" ? "스케줄표" : t === "fest" ? "축제 날짜" : "샤오홍슈 작업목록";
+    document.title = t === "schedule" ? "스케줄표" : t === "fest" ? "축제 날짜" : t === "sched" ? "예약표" : "샤오홍슈 작업목록";
     window.scrollTo(0, 0);
     if (t === "schedule") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   };
-  const TABS = ["schedule", "xhs", "fest"];  // 🎪 축제 탭은 맨 오른쪽 (2026-12-01 요청)
+  const TABS = ["schedule", "xhs", "fest", "sched"];  // 🎪 축제 탭 다음에 ⏰ 예약표 (2026-12-08)
   let t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
   if (!t) { try { t = localStorage.getItem("app-tab"); } catch {} }
   show(TABS.includes(t) ? t : "schedule");
@@ -79,7 +92,8 @@ ROOT.innerHTML = %s + %s;
 """
 import json
 shell_html = shell_html % (json.dumps("<style>" + css2 + "</style>").replace("<", "\u003c"),
-                           json.dumps(html2).replace("<", "\u003c"), js2, json.dumps("<style>" + css3 + "</style>"), json.dumps(html3), js3)
+                           json.dumps(html2).replace("<", "\u003c"), js2, json.dumps("<style>" + css3 + "</style>"), json.dumps(html3), js3,
+                           json.dumps("<style>" + css4 + "</style>"), json.dumps(html4), js4)
 out = p1.replace("<title>샤오홍슈 작업목록</title>", "<title>크리링 노트</title>")
 out = re.sub(r'<link rel="stylesheet" href="[^"]+">', f'<link rel="stylesheet" href="{fonts}">', out, count=1)
 out = out.replace("</style>", shell_css + "</style>", 1)

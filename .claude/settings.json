@@ -3,5 +3,19 @@
     "allow": [
       "mcp__Figma"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__scheduled-tasks__(list|create|update|delete)_scheduled_tasks?",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/할일판/예약표_저장.py\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }
