@@ -239,7 +239,10 @@ HOLD0, HOLD1 = 36, 60
 ff = imageio_ffmpeg.get_ffmpeg_exe()
 total = HOLD0 + (len(KEYS) - 1) * PER + HOLD1
 # 썸네일(미리보기·피그마 SVG) = 섬이 파랗게 '일부만' 찬 시간(파란 칸이 섬의 절반쯤), 전부 파란 장면은 쓰지 않음 (2026-12-07 요청)
-best = min(range(len(KEYS)), key=lambda i: abs(float(np.mean(FIELDS[i][LAND > 0.5] >= 40)) - 0.5))
+# 되도록 첫째 날(비가 조금이라도 있는 시간) 중에서 고름, 첫째 날에 비가 없으면 사흘 전체에서 (2026-12-08 요청)
+_cov = lambda i: float(np.mean(FIELDS[i][LAND > 0.5] >= 40))
+_d1 = [i for i in range(len(KEYS)) if TIMES[KEYS[i]].date() == TIMES[KEYS[0]].date() and _cov(i) > 0]
+best = min(_d1 or range(len(KEYS)), key=lambda i: abs(_cov(i) - 0.5))
 # 캡션 쓰기용 요약: 시간별 섬 위 강수확률(상위 10%)·파란 칸(40%↑) 비율, 날짜별 최고 확률·기온, 발표시각
 json.dump({'issued_kst': META['issued_kst'], 'days': {str(k): {'pop': round(v), 'tmp': TMP.get(k)} for k, v in dprob.items()},
            'hourly': {TIMES[k].strftime('%m-%d %H:00'): {'p90': round(float(np.percentile(v[LAND > 0.5], 90))), 'rain_area': round(float(np.mean(v[LAND > 0.5] >= 40)) * 100)}
