@@ -8,7 +8,7 @@
 쓰는 법:  python 어제_습득물.py            (어제)
           python 어제_습득물.py 2026-12-07 (그날)
 
-결과: OneDrive\\나들로그\\샤오홍슈\\제주라이브\\제주속보\\MMDD (요일) 분실물\\
+결과: OneDrive\\SNS\\샤오홍슈\\제주라이브\\제주속보\\MMDD (요일) 분실물\\
   - 분실물_숫자.txt : 숫자 정리 + 카드 글(중국어/한국어 뜻)
   - 분실물_숫자.json: 피그마 카드에 넣을 값
 주의: 분실자 이름·전화번호 같은 개인정보는 받아도 절대 파일에 적지 않는다.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 KST = timezone(timedelta(hours=9))
 URL = "https://minwon24.police.go.kr/wisenut/search.do"
-OUT_ROOT = Path.home() / "OneDrive" / "나들로그" / "샤오홍슈" / "제주라이브" / "제주속보"
+OUT_ROOT = Path.home() / "OneDrive" / "SNS" / "샤오홍슈" / "제주라이브" / "제주속보"
 YO = "월화수목금토일"
 
 # 경찰 대분류 → 중국어 / 한국어

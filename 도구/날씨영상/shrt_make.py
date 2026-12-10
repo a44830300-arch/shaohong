@@ -107,9 +107,9 @@ def to_xy(lat, lon):
 ALLD = sorted({t.date() for t in TIMES})
 
 # ── 고정 화면 (사진 + 제목 + 4일 날씨표 카드) ──
-# 배경 사진: 배경 폴더(OneDrive\나들로그\샤오홍슈\제주라이브\날씨\배경)에 가장 최근에 넣은 사진을 씀 (2026-12-01 요청)
+# 배경 사진: 배경 폴더(OneDrive\SNS\샤오홍슈\제주라이브\날씨\배경)에 가장 최근에 넣은 사진을 씀 (2026-12-01 요청)
 #           BG=사진경로 로 직접 고를 수도 있음. 폴더가 비면 기본 하늘 사진.
-BG_DIR = os.environ.get('BG_DIR', os.path.join(os.path.expanduser('~'), 'OneDrive', '나들로그', '샤오홍슈', '제주라이브', '날씨', '배경'))
+BG_DIR = os.environ.get('BG_DIR', os.path.join(os.path.expanduser('~'), 'OneDrive', 'SNS', '샤오홍슈', '제주라이브', '날씨', '배경'))
 def pick_bg():
     if os.environ.get('BG'): return os.environ['BG']
     if os.path.isdir(BG_DIR):
@@ -258,8 +258,8 @@ for pi, day in enumerate(PAGES, 1):
     print(f'{pi}/{len(PAGES)}', day, len(keys), '시간', n, 'frames ->', mp4, flush=True)
 
 # 제주라이브 게시글 = 비 영상들 + 맨 뒤 장에 분실물 안내 한 장 (2026-12-01 요청)
-# 원본: OneDrive\나들로그\샤오홍슈\제주라이브\분실물 안내 한 장.png (강정준비준이 이 파일을 바꾸면 다음부터 새 그림이 들어감)
-CARD = os.path.join(os.path.expanduser('~'), 'OneDrive', '나들로그', '샤오홍슈', '제주라이브', '분실물 안내 한 장.png')
+# 원본: OneDrive\SNS\샤오홍슈\제주라이브\분실물 안내 한 장.png (강정준비준이 이 파일을 바꾸면 다음부터 새 그림이 들어감)
+CARD = os.path.join(os.path.expanduser('~'), 'OneDrive', 'SNS', '샤오홍슈', '제주라이브', '분실물 안내 한 장.png')
 if not ONLY and not os.environ.get('PREVIEW') and os.path.exists(CARD):
     for n_ in os.listdir(OUT):
         if n_.endswith('_분실물안내.png'): os.remove(os.path.join(OUT, n_))

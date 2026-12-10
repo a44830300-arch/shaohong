@@ -1,13 +1,13 @@
 # 바탕화면 「날씨영상 만들기」 버튼이 실행하는 파일 (2026-12-01)
 # 강정준비준이 배경 폴더에 사진을 넣고 버튼을 누르면, 크리링 없이 오늘 날짜 비 영상 4개를 새 배경으로 다시 만든다.
-#   배경 폴더: OneDrive\나들로그\샤오홍슈\제주라이브\날씨\배경  (가장 최근에 넣은 사진을 씀)
-#   결과:      OneDrive\나들로그\샤오홍슈\제주라이브\날씨\MMDD (요일)\1_제주_비올확률_MMDD.mp4 …
+#   배경 폴더: OneDrive\SNS\샤오홍슈\제주라이브\날씨\배경  (가장 최근에 넣은 사진을 씀)
+#   결과:      OneDrive\SNS\샤오홍슈\제주라이브\날씨\MMDD (요일)\1_제주_비올확률_MMDD.mp4 …
 import os, subprocess, sys, traceback
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
-WEATHER = os.path.join(HOME, 'OneDrive', '나들로그', '샤오홍슈', '제주라이브', '날씨')
+WEATHER = os.path.join(HOME, 'OneDrive', 'SNS', '샤오홍슈', '제주라이브', '날씨')
 DATA = os.path.join(HOME, 'AppData', 'Local', '날씨영상자료')
 GITBASH = r'C:\Program Files\Git\bin\bash.exe'
 YO = '월화수목금토일'
