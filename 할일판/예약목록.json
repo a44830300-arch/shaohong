@@ -1,5 +1,5 @@
 {
- "saved": "2026-12-10T16:07:05+09:00",
+ "saved": "2026-12-10T20:38:16+09:00",
  "items": [
   {
    "taskId": "daily-weather-map",
@@ -210,7 +210,7 @@
   {
    "taskId": "daily-jeju-realtime-weather",
    "title": "【매일 7:00→7:30 올림】제주라이브 济州实时天气 영상 + 제목·캡션",
-   "description": "제주라이브 매일 날씨 = 피그마 318:240 디자인의 「济州明天天气」 영상(내일~4일 뒤, 4번째 날은 중기예보 — 1시간 간격 강수확률)과 제목·캡션을 OneDrive 날씨 폴더에 저장 (강정준비준이 7:30에 올림)",
+   "description": "제주라이브 매일 날씨 = 피그마 318:240 디자인의 「济州实时降水量」 영상(내일~4일 뒤, 4번째 날은 중기예보 — 1시간 간격 강수확률)과 제목·캡션을 OneDrive 날씨 폴더에 저장 (강정준비준이 7:30에 올림)",
    "cronExpression": "0 7 * * *",
    "enabled": false,
    "lastRunAt": "2026-12-10T02:50:41.954Z"
@@ -228,16 +228,15 @@
    "title": "【매일 11:59】카톡 알림톡 → 일정 자동 추가",
    "description": "컴퓨터 카카오톡의 업체 알림톡만 읽어(개인방 제외) 체험단·비행기·병원 등 예약과 취소를 구글 캘린더·Todoist에 반영",
    "cronExpression": "50 11 * * *",
-   "enabled": true,
-   "nextRunAt": "2026-12-11T02:58:51.000Z"
+   "enabled": false
   },
   {
    "taskId": "kakao-schedule-evening",
    "title": "【매일 18:00】카톡 알림톡 → 일정 자동 추가",
    "description": "컴퓨터 카카오톡의 업체 알림톡만 읽어(개인방 제외) 체험단·비행기·병원 등 예약과 취소를 구글 캘린더·Todoist에 반영",
    "cronExpression": "49 17 * * *",
-   "enabled": true,
-   "nextRunAt": "2026-12-10T08:59:43.000Z"
+   "enabled": false,
+   "lastRunAt": "2026-12-10T09:00:39.460Z"
   }
  ],
  "extra": [
