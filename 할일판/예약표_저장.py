@@ -14,8 +14,8 @@ KV_NS = "eb8a4b260a5548c58ca91090f02183d7"
 KEEP = ("taskId", "title", "description", "cronExpression", "fireAt", "enabled", "nextRunAt", "lastRunAt")
 # 크리링 예약이 아닌데 24시간 도는 감시 (Cloudflare) — 표 맨 아래 "항상" 칸에 보여 줌
 EXTRA = [
-    {"id": "jeju-alert", "title": "제주공항 결항·지연 + 기상특보 + 중국 노선 감시", "every": "10분마다 (24시간)",
-     "desc": "Cloudflare jeju-alert — 기준을 넘으면 휴대폰 ntfy 알림. https://jeju-alert.todo-board-e5ay.workers.dev"},
+    {"id": "jeju-alert", "title": "지진·기상특보 알림 + 결항·지연 자료 모으기", "every": "10분마다 (24시간)",
+     "desc": "Cloudflare jeju-alert — 휴대폰 알림은 지진·태풍·호우·대설·해일만, 결항·지연은 자료만 모음. https://jeju-alert.todo-board-e5ay.workers.dev"},
 ]
 
 

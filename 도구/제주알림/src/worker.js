@@ -1,12 +1,13 @@
-// 제주라이브 결항 알림 — 10분마다 제주공항 운항 정보를 보고, 결항·지연이 많아지면 휴대폰으로 알린다.
-// 자료: 한국공항공사 제주공항 출발/도착 안내, 기상청 특보 (로그인·열쇠 필요 없음)
+// 제주라이브 속보 감시 — 10분마다 결항·지연·기상특보·지진 자료를 모아 페이지에 보여 준다.
+// 휴대폰 알림은 지진과 큰 특보(ALERT_TYPES)만 울린다. 결항·지연은 자료만 모으고 알리지 않는다 (2026-12-10 요청).
+// 자료: 한국공항공사 제주공항 출발/도착 안내, 기상청 특보·지진 (로그인·열쇠 필요 없음)
 
 import { Buffer } from "node:buffer";
 import { fetchJejuWarnings, warningKey, warningCaption } from "./warning.js";
+import { fetchQuakes, quakeAgeHours } from "./quake.js";
 
 const API = "https://www.airport.co.kr/jeju/ajaxf/frPryInfoSvc/getPryInfoList.do";
-const CANCEL_LEVELS = [20, 40, 80, 150, 250]; // 결항 몇 편부터 알릴지 (평소 하루 5~15편)
-const DELAY_LEVELS = [40, 80, 150];            // 지연 몇 편부터 알릴지
+const ALERT_TYPES = ["태풍", "호우", "대설", "폭풍해일", "지진해일"]; // 휴대폰으로 알리는 특보 (예비특보 포함), 나머지는 페이지에만
 
 // 도시 이름 (공항 코드 → 중국어)
 const CITY_ZH = {
@@ -200,7 +201,7 @@ function caption(s, label, at) {
   return { zh, ko };
 }
 
-async function check(env, force = false) {
+async function check(env) {
   const now = kstNow();
   const at = now.toISOString().slice(11, 16);
   const today = ymd(now);
@@ -209,71 +210,26 @@ async function check(env, force = false) {
   for (const [date, label] of [[today, "오늘"], [tomorrow, "내일"]]) {
     const s = await snapshot(date);
     const cancelTotal = s.cancelDep + s.cancelArr;
-    const stateKey = "sent:" + date;
-    const state = JSON.parse((await env.STATE.get(stateKey)) || '{"c":0,"d":0}');
-    const cLevel = Math.max(0, ...CANCEL_LEVELS.filter(l => cancelTotal >= l));
-    const dLevel = label === "오늘" ? Math.max(0, ...DELAY_LEVELS.filter(l => s.delayCount >= l)) : 0;
     const cap = caption(s, label, at);
     const nat = await nationwideChina(date);
     const rec = { ...s, label, at, cancelTotal, caption: cap, nat: nat.list, natErr: nat.errors };
     await env.STATE.put("last:" + label, JSON.stringify(rec), { expirationTtl: 3 * 86400 });
     results.push(rec);
-    let reason = "";
-    if (cLevel > state.c) reason = `결항 ${cancelTotal}편`;
-    else if (dLevel > state.d) reason = `지연 ${s.delayCount}편`;
-    // 중국 노선 결항·지연: 0편이 아니면, 새로 결항·지연된 편이 생길 때마다 알림 (지연→결항으로 바뀌어도 알림)
-    const chinaNow = [...s.cancel.filter(isChina), ...s.chinaDelay, ...nat.list].sort((x, y) => x.time.localeCompare(y.time));
-    const ckey = c => (c.ap && c.ap !== "CJU" ? c.ap + "|" : "") + c.fln + "|" + (c.rmk.includes("결항") ? "C" : "D");
-    const chinaKey = "china:" + date;
-    const chinaSeen = new Set(JSON.parse((await env.STATE.get(chinaKey)) || "[]"));
-    const chinaNew = chinaNow.filter(c => !chinaSeen.has(ckey(c)));
-    if (chinaNew.length || (force && label === "오늘" && chinaNow.length)) {
-      await notifyChina(env, label, rec, chinaNow, chinaNew, ckey);
-      await env.STATE.put(chinaKey, JSON.stringify([...new Set([...chinaSeen, ...chinaNow.map(ckey)])]), { expirationTtl: 3 * 86400 });
-    }
-    if (reason || (force && label === "오늘")) {
-      await notify(env, label, rec, reason || "시험 알림");
-      await env.STATE.put(stateKey, JSON.stringify({ c: Math.max(state.c, cLevel), d: Math.max(state.d, dLevel) }), { expirationTtl: 3 * 86400 });
-    }
   }
   return results;
 }
 
-async function notifyChina(env, label, rec, all, fresh, ckey) {
-  const nC = all.filter(c => c.rmk.includes("결항")).length, nD = all.length - nC;
-  const nJ = all.filter(c => !c.ap || c.ap === "CJU").length;
-  const freshKeys = new Set(fresh.map(ckey));
-  const line = c => `${freshKeys.has(ckey(c)) ? "🆕 " : ""}${hhmm(c.time)} ${route(c)} ${c.fln} ${c.rmk}`;
-  // 새로 생긴 편을 먼저, 휴대폰 알림이 너무 길어지지 않게 25줄까지
-  const sorted = [...all.filter(c => freshKeys.has(ckey(c))), ...all.filter(c => !freshKeys.has(ckey(c)))];
-  const lines = sorted.slice(0, 25).map(line);
-  if (sorted.length > 25) lines.push(`… 외 ${sorted.length - 25}편 (페이지에서 전부 보기)`);
-  return push(env, `🇨🇳 ${label}(${mdKo(rec.date)}) 전국 중국 노선 결항 ${nC}편·지연 ${nD}편 (제주 ${nJ}편)` + (fresh.length ? ` · 새로 ${fresh.length}편` : " (시험)"),
-    [`${rec.at} 기준 · 인천·김포·김해·제주·대구·청주·무안·양양`, ...lines, "눌러서 중국어 캡션 초안 보기"].join("\n"),
-    ["cn", "airplane"]);
-}
-
-async function notify(env, label, rec, reason) {
-  const china = rec.cancel.filter(isChina).length;
-  const wl = JSON.parse((await env.STATE.get("last:wrn")) || "null");
-  const wtxt = wl && wl.list.length ? `
-지금 제주 특보: ${[...new Set(wl.list.map(w => w.type + " " + w.level))].join(", ")}` : "";
-  return push(env, `✈️ 제주공항 ${label} ${reason}`,
-    `${rec.at} 기준 · 결항 ${rec.cancelTotal}편(출발 ${rec.cancelDep}·도착 ${rec.cancelArr}) · 지연 ${rec.delayCount}편` +
-      (china ? ` · 중국 쪽 결항 ${china}편` : "") + wtxt + `
-눌러서 중국어 캡션 초안 보기`, ["airplane", "rotating_light"]);
-}
-
-// 기상청 특보: 제주 쪽 특보가 새로 나오면 알림
+// 기상청 특보: 자료는 전부 모으고, 큰 특보(ALERT_TYPES)가 새로 나올 때만 알림
 async function checkWarnings(env, force = false) {
   const at = kstNow().toISOString().slice(11, 16);
   const list = await fetchJejuWarnings();
   const cap = warningCaption(list, at);
   await env.STATE.put("last:wrn", JSON.stringify({ at, list, caption: cap }), { expirationTtl: 3 * 86400 });
   const seen = new Set(JSON.parse((await env.STATE.get("wrn:seen")) || "[]"));
-  const fresh = list.filter(w => !seen.has(warningKey(w)));
-  if (fresh.length || (force && list.length)) {
-    const show = fresh.length ? fresh : list;
+  const big = list.filter(w => ALERT_TYPES.includes(w.type));
+  const fresh = big.filter(w => !seen.has(warningKey(w)));
+  if (fresh.length || (force && big.length)) {
+    const show = fresh.length ? fresh : big;
     const heavy = show.some(w => w.level === "경보");
     await push(env, `⚠️ 제주 ${[...new Set(show.map(w => w.type + " " + w.level + (w.level === "예비" ? "특보" : "")))].join(", ")}${fresh.length ? "" : " (시험)"}`,
       show.map(w => `${w.region} · ${w.level === "예비" ? w.effective + " 예상" : w.issued + " 발표"}`).join("\n") + `
@@ -281,6 +237,24 @@ async function checkWarnings(env, force = false) {
       ["warning", heavy ? "rotating_light" : "cloud"]);
   }
   await env.STATE.put("wrn:seen", JSON.stringify(list.map(warningKey)), { expirationTtl: 7 * 86400 });
+  return list;
+}
+
+// 지진: 제주 쪽 규모 2.0 이상, 전국 규모 4.0 이상이 새로 나오면 알림
+async function checkQuakes(env) {
+  const now = kstNow();
+  const list = await fetchQuakes(ymd(new Date(now.getTime() - 3 * 86400000)), ymd(now));
+  const before = await env.STATE.get("last:eqk");
+  const seen = new Set(JSON.parse(before || "[]").map(q => q.time));
+  // 처음 켰을 때 지난 지진이 울리지 않게 12시간 안의 것만
+  const fresh = list.filter(q => !seen.has(q.time) && quakeAgeHours(q) < 12);
+  if (fresh.length) {
+    const q = fresh[0];
+    await push(env, `🌏 지진 규모 ${q.mag} · ${q.place}` + (fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ""),
+      fresh.map(x => `${x.time.slice(5, 16)} 규모 ${x.mag} · 최대진도 ${x.intensity} · ${x.place}`).join("\n"), ["rotating_light"]);
+  }
+  const after = JSON.stringify(list);
+  if (after !== before) await env.STATE.put("last:eqk", after); // 바뀔 때만 저장
   return list;
 }
 
@@ -368,6 +342,9 @@ async function page(env) {
       <h3>중국어 캡션 초안 <button onclick="navigator.clipboard.writeText(this.parentNode.nextElementSibling.innerText);this.textContent='복사됨 ✓'">복사</button></h3>
       <pre>${esc(wl.caption.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(wl.caption.ko)}</pre>` : "<p>지금 제주에 내려진 특보가 없어요.</p>"}</section>`);
   }
+  const eq = JSON.parse((await env.STATE.get("last:eqk")) || "[]");
+  blocks.push(`<section><h2>🌏 지진 <small>최근 3일 · 제주 쪽 규모 2.0 이상, 전국 규모 4.0 이상</small></h2>
+    ${eq.length ? `<table>${eq.map(q => `<tr><td>${esc(q.time.slice(5, 16))}</td><td><b>규모 ${q.mag}</b> · 최대진도 ${esc(q.intensity)}</td><td>${esc(q.place)}</td></tr>`).join("")}</table>` : "<p>최근 3일 동안 없어요.</p>"}</section>`);
   for (const r of days) {
     const nat = r.nat || [];
     const jeju = [...r.cancel.filter(isChina), ...(r.chinaDelay || [])].map(c => ({ ...c, ap: "CJU" }));
@@ -394,7 +371,7 @@ async function page(env) {
       <pre>${esc(r.caption.zh)}</pre><h3>한국어 뜻</h3><pre class="ko">${esc(r.caption.ko)}</pre></section>`);
   }
   return new Response(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>제주 결항·특보 알림</title><style>
+<title>제주 속보 감시</title><style>
 body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f6f9;color:#222;max-width:720px;margin:auto}
 section{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}
 h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weight:400;font-size:13px}h3{font-size:15px;margin:16px 0 6px}
@@ -402,13 +379,15 @@ h1{font-size:20px}h2{font-size:18px;margin:0 0 8px}h2 small{color:#888;font-weig
 pre{white-space:pre-wrap;background:#f7f7f7;border-radius:10px;padding:12px;font-size:14px;line-height:1.6}pre.ko{color:#555}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #eee;padding:6px 4px}
 button{border:0;background:#ff2442;color:#fff;border-radius:8px;padding:4px 12px;font-size:13px;margin-left:6px}
-</style></head><body><h1>🚨 제주 결항·특보 알림</h1><p>10분마다 기상청·한국공항공사 자료로 바뀌어요. 제주 특보(예비특보 포함)가 새로 나오거나, 전국 공항(인천·김포·김해·제주·대구·청주·무안·양양)의 중국 노선(홍콩·마카오·대만 포함, 오는 편·가는 편 모두)이 1편이라도 새로 결항·지연되거나, 전체 결항이 20편을 넘으면 휴대폰으로 알려요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요(첫 문단까지 다 써 둠).</p>
+</style></head><body><h1>🚨 제주 속보 감시</h1><p>10분마다 기상청·공항 자료로 바뀌어요. <b>휴대폰 알림은 지진과 태풍·호우·대설·해일 특보(예비특보 포함)만</b> 울리고, 결항·지연과 나머지 특보(강풍·풍랑 등)는 알림 없이 여기에 자료만 모아요. 맨 위 「오늘 종합」이 하루 한 번 올리는 글이에요(첫 문단까지 다 써 둠).</p>
 ${blocks.join("") || "<p>아직 확인한 자료가 없어요.</p>"}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(checkWarnings(env).catch(e => console.log("wrn", e.message)).then(() => check(env)));
+    ctx.waitUntil(checkWarnings(env).catch(e => console.log("wrn", e.message))
+      .then(() => checkQuakes(env)).catch(e => console.log("eqk", e.message))
+      .then(() => check(env)));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -416,8 +395,9 @@ export default {
       const l = await checkWarnings(env, url.searchParams.get("test") === "1");
       return Response.json(l);
     }
+    if (url.pathname === "/check-eqk") return Response.json(await checkQuakes(env));
     if (url.pathname === "/check") {
-      const r = await check(env, url.searchParams.get("test") === "1");
+      const r = await check(env);
       return Response.json(r.map(x => ({ label: x.label, date: x.date, cancel: x.cancelTotal, delay: x.delayCount })));
     }
     return page(env);

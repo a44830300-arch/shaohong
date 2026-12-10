@@ -1,5 +1,5 @@
 {
- "saved": "2026-12-10T12:16:11+09:00",
+ "saved": "2026-12-10T15:37:40+09:00",
  "items": [
   {
    "taskId": "daily-weather-map",
@@ -229,9 +229,9 @@
  "extra": [
   {
    "id": "jeju-alert",
-   "title": "제주공항 결항·지연 + 기상특보 + 중국 노선 감시",
+   "title": "지진·기상특보 알림 + 결항·지연 자료 모으기",
    "every": "10분마다 (24시간)",
-   "desc": "Cloudflare jeju-alert — 기준을 넘으면 휴대폰 ntfy 알림. https://jeju-alert.todo-board-e5ay.workers.dev"
+   "desc": "Cloudflare jeju-alert — 휴대폰 알림은 지진·태풍·호우·대설·해일만, 결항·지연은 자료만 모음. https://jeju-alert.todo-board-e5ay.workers.dev"
   }
  ]
 }
