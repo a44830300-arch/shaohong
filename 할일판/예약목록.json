@@ -1,5 +1,5 @@
 {
- "saved": "2026-12-10T15:37:40+09:00",
+ "saved": "2026-12-10T16:02:20+09:00",
  "items": [
   {
    "taskId": "daily-weather-map",
@@ -224,6 +224,22 @@
    "enabled": true,
    "nextRunAt": "2026-12-10T23:01:19.000Z",
    "lastRunAt": "2026-12-10T02:52:32.614Z"
+  },
+  {
+   "taskId": "kakao-schedule-noon",
+   "title": "【매일 11:59】카톡 알림톡 → 일정 자동 추가",
+   "description": "컴퓨터 카카오톡의 업체 알림톡만 읽어(개인방 제외) 체험단·비행기·병원 등 예약과 취소를 구글 캘린더·Todoist에 반영",
+   "cronExpression": "50 11 * * *",
+   "enabled": true,
+   "nextRunAt": "2026-12-11T02:58:51.000Z"
+  },
+  {
+   "taskId": "kakao-schedule-evening",
+   "title": "【매일 18:00】카톡 알림톡 → 일정 자동 추가",
+   "description": "컴퓨터 카카오톡의 업체 알림톡만 읽어(개인방 제외) 체험단·비행기·병원 등 예약과 취소를 구글 캘린더·Todoist에 반영",
+   "cronExpression": "49 17 * * *",
+   "enabled": true,
+   "nextRunAt": "2026-12-10T08:59:43.000Z"
   }
  ],
  "extra": [
