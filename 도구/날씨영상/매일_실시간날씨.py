@@ -1,6 +1,6 @@
 # 제주라이브 매일 「济州明天天气」(제주 내일 날씨) 영상 만들기 (2026-12-08 요청)
 # 디자인 = 피그마 "분실물" 파일 node 318:240 (make_old_shrt.py가 그 모양으로 그림)
-# 내일~3일 뒤(3일, 2026-12-08 바꿈: 날짜 기준은 다음 날), 기상청 단기예보 1시간 간격 강수확률 + 날짜 칸(최고/최저 기온·물결)
+# 내일~4일 뒤(4일, 2026-12-10 3일→4일. 4번째 날은 단기예보 격자가 없어 중기예보 강수확률로 섬 전체 한 색), 기상청 단기예보 1시간 간격 강수확률 + 날짜 칸(최고/최저 기온·물결)
 # 결과: OneDrive\나들로그\샤오홍슈\제주라이브\날씨\MMDD (요일)\
 #   제주_실시간날씨_MMDD-MMDD.mp4 · _미리보기.png · _피그마.svg · _요약.json(캡션 쓰기용 숫자)
 # 사용: python 매일_실시간날씨.py [시작날짜 YYYY-MM-DD]
@@ -15,7 +15,7 @@ GITBASH = r'C:\Program Files\Git\bin\bash.exe'
 YO = '월화수목금토일'
 
 start = datetime.strptime(sys.argv[1], '%Y-%m-%d') if len(sys.argv) > 1 else datetime.now() + timedelta(days=1)  # 기본 = 내일부터
-end = start + timedelta(days=2)
+end = start + timedelta(days=3)
 now = datetime.now()
 out = os.path.join(WEATHER, f'{now:%m%d} ({YO[now.weekday()]})')
 os.makedirs(out, exist_ok=True); os.makedirs(DATA, exist_ok=True)
@@ -32,7 +32,7 @@ subprocess.run([sys.executable, os.path.join(HERE, 'shrt_fetch.py'), DATA], chec
 
 print('② 지역별 기온(4일 날씨표) 받는 중…', flush=True)
 sh = os.path.join(HERE, '..', '..', '.claude', 'skills', 'weather-calendar', 'kma_4days.sh')
-r = subprocess.run([GITBASH, sh], capture_output=True, text=True, encoding='utf-8')
+r = subprocess.run([GITBASH, sh], capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'KMA_DAYS': '5'})
 if r.stdout.strip().startswith('{'):
     open(os.path.join(DATA, 'days.json'), 'w', encoding='utf-8').write(r.stdout)
 else:
@@ -40,5 +40,5 @@ else:
 
 mp4 = os.path.join(out, f'제주_실시간날씨_{start:%m%d}-{end:%m%d}.mp4')
 print('③ 영상 만드는 중…', flush=True)
-subprocess.run([sys.executable, os.path.join(HERE, 'make_old_shrt.py'), DATA, mp4, f'{start:%Y-%m-%d}', '1'], check=True)
+subprocess.run([sys.executable, os.path.join(HERE, 'make_old_shrt.py'), DATA, mp4, f'{start:%Y-%m-%d}', '1', '4'], check=True)
 print('완료:', mp4, flush=True)

@@ -8,7 +8,7 @@
 set -e
 TMP="${TMPDIR:-${TEMP:-/tmp}}/kma4_$$"; mkdir -p "$TMP"
 UA="Mozilla/5.0"
-TODAY="$(TZ=Asia/Seoul date +%F)"  # 오늘(한국 시간)부터 넣는다
+TODAY="$(TZ=Asia/Seoul date +%F)"  # 오늘(한국 시간)부터 넣는다 (KMA_DAYS=5 이면 5일치, 기본 4일)
 curl -s -A "$UA" "https://www.weather.go.kr/w/wnuri-fct2021/main/digital-forecast.do?code=5011000000&unit=m%2Fs&hr1=Y" -o "$TMP/북.html"
 curl -s -A "$UA" "https://www.weather.go.kr/w/wnuri-fct2021/main/digital-forecast.do?code=5013000000&unit=m%2Fs&hr1=Y" -o "$TMP/남.html"
 curl -s -A "$UA" "https://www.weather.go.kr/w/wnuri-fct2021/theme/mountains-forecast.do?mtId=11G001P1&hr1=Y&unit=m%2Fs" -o "$TMP/산.html"
@@ -27,7 +27,7 @@ perl -CSD -e '
       my $w=($wam//"")." ".($wpm//""); $w=~s/<[^>]*title="[^"]*"[^>]*>//g; $w=~s/<[^>]*>//g;
       my @p = grep { /^\d+$/ } map { (my $x=$_)=~s/%//; $x } ($pam//"-",$ppm//"-");
       push @rows,[$d,icon($w),$tmin//"--",$tmax//"--",@p ? (sort {$b<=>$a} @p)[0]."%" : "--"];
-      last if @rows==4;
+      last if @rows==($ENV{KMA_DAYS}||4);
     }
     @dates = map {$_->[0]} @rows unless @dates;
     $out{$k}=\@rows;

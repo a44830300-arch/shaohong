@@ -17,7 +17,9 @@ META = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
 TIMES = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in META['times_kst']]
 ISSUED = datetime.strptime(META['issued_kst'], '%Y-%m-%d %H:%M')
 from datetime import timedelta
-KEYS = [k for k, t in enumerate(TIMES) if START <= t.date() < START + timedelta(days=3) and t.hour % STEP == 0]  # 시작날짜부터 3일
+NDAYS = int(sys.argv[5]) if len(sys.argv) > 5 else 4  # 시작날짜부터 4일 (2026-12-10 3일→4일)
+KEYS = [k for k, t in enumerate(TIMES) if START <= t.date() < START + timedelta(days=NDAYS) and t.hour % STEP == 0]
+NGRID = len(TIMES)  # 이 뒤 시간은 단기예보 격자가 없어 중기예보(그날 강수확률 하나)로 섬 전체를 한 색으로 채움
 
 FB = 'C:/Windows/Fonts/msyhbd.ttc'; FR = 'C:/Windows/Fonts/msyh.ttc'
 _fc = {}
@@ -73,6 +75,24 @@ def to_xy(lat, lon):
     return MX + (gx - TX0 * 256 - CROP[0]) * SC, MY + (gy - TY0 * 256 - CROP[1]) * SC
 
 FIELDS = [sample(DATA[k]) for k in KEYS]
+# 단기예보가 끝난 뒤 시간(4번째 날 등) = 기상청 중기예보의 그날 강수확률(제주시·서귀포시 중 높은 값)로 섬 전체 한 색
+MIDPOP = {}
+try:
+    _dj = json.load(open(os.path.join(SRC, 'days.json'), encoding='utf-8'))
+    for _i, _ds in enumerate(_dj['dates']):
+        _v = [int(r[_i][4].rstrip('%')) for r in (_dj['북'], _dj['남']) if _i < len(r) and r[_i][4].rstrip('%').isdigit()]
+        if _v: MIDPOP[datetime.strptime(_ds, '%Y-%m-%d').date()] = max(_v)
+except Exception as e:
+    print('중기 강수확률 없음:', e)
+_last = TIMES[-1]
+for _n in range(NDAYS):
+    _dd = START + timedelta(days=_n)
+    if _dd not in MIDPOP: continue
+    for _h in range(0, 24, STEP):
+        _t = datetime(_dd.year, _dd.month, _dd.day, _h)
+        if _t <= _last: continue
+        TIMES.append(_t); KEYS.append(len(TIMES) - 1); FIELDS.append(np.full((MH, MW), float(MIDPOP[_dd])))
+MIDDAYS = sorted({TIMES[k].date() for k in KEYS if k >= NGRID and TIMES[k].hour == 12})
 # 날짜별 강수확률: 섬 위 상위 10% 확률의 그날 최고값(%) → 물결 높이
 dprob = {}
 for k, v in zip(KEYS, FIELDS):
@@ -109,6 +129,9 @@ WTOP = 150  # 카드 안 물결 칸 시작(카드 위에서부터)
 # (2026-12-08 피그마 「제주_강수예보_실시간_1208-1210_피그마 2」 node 318:240 모양) 큰 제목·날짜를 가운데, 맨 아래 출처 줄
 TITLE = '济州明天天气'  # 제주 내일 날씨 (2026-12-08 바꿈, 전에는 济州实时天气)
 SRCLINE = f'数据来源：韩国气象厅 短期预报（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市'
+if MIDDAYS: SRCLINE = f'数据来源：韩国气象厅（{ISSUED.month}月{ISSUED.day}日 {ISSUED:%H:%M} 发布）· 气温为济州市 · ' + '、'.join(f'{x.month}.{x.day}' for x in MIDDAYS) + '为中期预报'
+SRCF = 26
+while SRCF > 18 and f(FR, SRCF).getlength(SRCLINE) > MW: SRCF -= 1  # 출처 줄이 길면 글씨를 줄여 한 줄에
 STATIC = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(STATIC)
 d.text(((W - d.textlength(TITLE, font=f(FB, 80))) / 2, 35), TITLE, font=f(FB, 80), fill=INK)
 d.text(((W - d.textlength(RANGE, font=f(FB, 55))) / 2, 156), RANGE, font=f(FB, 55), fill=SUB)
@@ -117,7 +140,7 @@ for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可�
     d.rounded_rectangle((x, ly, x + 34, ly + 34), 6, fill=col, outline=(180, 180, 180))
     d.text((x + 46, ly - 4), name, font=f(FR, 32), fill=INK)
     x += 46 + d.textlength(name, font=f(FR, 32)) + 44
-d.text((MX, 1372), SRCLINE, font=f(FR, 26), fill=SUB)  # 출처 줄 (2026-12-08 피그마 디자인에 다시 들어감)
+d.text((MX, 1372), SRCLINE, font=f(FR, SRCF), fill=SUB)  # 출처 줄 (2026-12-08 피그마 디자인에 다시 들어감)
 
 SS = 2  # 물결은 2배로 그려 줄여서 매끄럽게
 BACK = (172, 211, 245); FRONT = (66, 151, 222)
@@ -204,7 +227,7 @@ def make_svg(tpos, fno, path):
     for col, name in zip(LVC, ['几乎不下', '小概率', '可能下雨', '很可能下雨']):
         o.append(f'<rect x="{x:.1f}" y="{ly}" width="34" height="34" rx="6" fill="{hx(col)}" stroke="#b4b4b4"/>'); o.append(T(x + 46, ly - 4, name, FR, 32, INK))
         x += 46 + f(FR, 32).getlength(name) + 44
-    o += ['</g>', T(MX, 1372, SRCLINE, FR, 26, SUB), '</svg>']
+    o += ['</g>', T(MX, 1372, SRCLINE, FR, SRCF, SUB), '</svg>']
     open(path, 'w', encoding='utf-8').write(chr(10).join(o))
 
 def frame(tpos, fno):
