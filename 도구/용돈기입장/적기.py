@@ -2,7 +2,7 @@
 # 사용: python 적기.py 2026-12 폴더 [넣을것.json]
 # 넣을것.json = {"start": 시작잔액(처음 한 번), "checked": "2026-12-10 23:00", "rows": [
 #   {"at":"2026-12-10 12:30","what":"점심","kind":"식비","in":0,"out":9000,"pay":"체크카드","memo":""}]}
-# 환불은 out을 음수로. kind 카드값·계좌이동은 쓴 돈·들어온 돈에서 빠진다. pay 신용카드·현금·카카오페이머니는 통장 잔액에서 안 빠진다.
+# 환불은 out을 음수로. kind 카드값·계좌이동은 쓴 돈·들어온 돈에서 빠진다. pay 신용카드·현금·카카오페이머니·탐나는전은 통장 잔액에서 안 빠진다.
 # 같은 시각·내용·금액·결제 방법이 이미 있으면 건너뛴다. 파일의 줄은 강정준비준이 고친 그대로 읽는다.
 import sys, json, pathlib, datetime
 from openpyxl import Workbook, load_workbook
@@ -45,7 +45,7 @@ ws["A1"] = f"{int(ym[:4])}년 {int(ym[5:])}월 용돈기입장"; ws["A1"].font =
 bal = start; line = Border(bottom=Side(style="thin", color="DDDDDD"))
 for i, r in enumerate(rows, FIRST):
     if bal is not None:
-        bal += r[3] - (0 if r[5] in ("신용카드", "현금", "카카오페이머니") else r[4])
+        bal += r[3] - (0 if r[5] in ("신용카드", "현금", "카카오페이머니", "탐나는전") else r[4])
     for c, v in enumerate([r[0], r[1], r[2], r[3] or None, r[4] or None, r[5], bal, r[6]], 1):
         x = ws.cell(i, c, v); x.font = font(); x.border = line
         if c in (4, 5, 7): x.number_format = "#,##0"
