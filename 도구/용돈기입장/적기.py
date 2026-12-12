@@ -58,5 +58,40 @@ for c, (h, w) in enumerate(zip(HEAD, WIDTH), 1):
     x = ws.cell(FIRST - 1, c, h); x.font = font(bold=True, color="FFFFFF"); x.fill = PatternFill("solid", fgColor="2F6B4F")
     x.alignment = Alignment(horizontal="center"); ws.column_dimensions[x.column_letter].width = w
 ws.freeze_panes = f"A{FIRST}"; ws.sheet_view.showGridLines = False
-folder.mkdir(parents=True, exist_ok=True); wb.save(out)
+folder.mkdir(parents=True, exist_ok=True)
+try:
+    wb.save(out)
+except PermissionError:  # 엑셀에 파일이 열려 있음 → 새로 적을 게 있으면 멈추고, 없으면 앱에 보내기만 함
+    if added or new.get("start") is not None or "checked" in new:
+        sys.exit("엑셀에 용돈기입장이 열려 있어서 못 적었어요. 엑셀을 닫고 다시 돌리기.")
 print(json.dumps({"파일": str(out), "새로 적음": added, "이미 있음": skipped, "들어온 돈": income, "쓴 돈": spent, "남은 돈": bal}, ensure_ascii=False))
+
+# ── 💰 크리링 노트 「용돈기입장」 달력 탭에도 넣기 (2026-12-12 요청) ──
+# 폴더의 모든 달 엑셀을 읽어 앱 저장 칸 money/book 에 넣는다: 독립 앱 KV(board/money-book)는 여기서 바로 올리고,
+# claude.ai 크리링 노트 저장 칸은 크리링이 db_write 로 넣는다(아래 줄에 파일 위치를 알려 줌). 돈 자료는 GitHub에 올리지 않는다.
+import subprocess, tempfile
+months = {}
+for f in sorted(folder.glob("용돈기입장_????-??.xlsx")):
+    w = load_workbook(f).active; m = f.stem[-7:]
+    rs = []
+    for r in w.iter_rows(min_row=FIRST, max_col=8, values_only=True):
+        if not any(v not in (None, "") for v in r): continue
+        at = r[0].strftime("%Y-%m-%d %H:%M") if isinstance(r[0], datetime.datetime) else str(r[0] or "")
+        rs.append({"at": at, "what": r[1], "kind": r[2], "in": r[3] or 0, "out": r[4] or 0, "pay": r[5], "bal": r[6], "memo": r[7]})
+    num = lambda v: v if isinstance(v, (int, float)) else None
+    months[m] = {"start": num(w["B2"].value), "income": num(w["B3"].value), "spent": num(w["B4"].value),
+                 "bal": num(w["B5"].value), "checked": w["B6"].value, "rows": rs}
+book = {"saved": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "months": months}
+tmp = pathlib.Path(tempfile.gettempdir()) / "money_book.json"
+tmp.write_text(json.dumps(book, ensure_ascii=False), encoding="utf-8")
+kv = pathlib.Path(tempfile.gettempdir()) / "money_book_kv.json"
+kv.write_text(json.dumps({"exists": True, "data": book, "v": int(datetime.datetime.now().timestamp() * 1000)}, ensure_ascii=False), encoding="utf-8")
+app = pathlib.Path(__file__).resolve().parents[2] / "할일판독립"
+try:
+    r = subprocess.run(f'npx wrangler kv key put "board/money-book" --path "{kv}" --namespace-id=eb8a4b260a5548c58ca91090f02183d7 --remote',
+                       cwd=app, shell=True, capture_output=True, timeout=120)
+    kv_ok = r.returncode == 0
+except Exception:
+    kv_ok = False
+kv.unlink(missing_ok=True)
+print(json.dumps({"독립 앱": "올림" if kv_ok else "실패", "claude.ai 앱": f"크리링이 db_write money/book ← {tmp} (넣은 뒤 지우기)"}, ensure_ascii=False))
