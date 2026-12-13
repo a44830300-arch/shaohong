@@ -157,6 +157,11 @@ h1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: v
 .week .hl span.tight small { font-size: 7px; }
 .week .hl span.items { font-size: 9.5px; gap: 2px; }
 .week .hl span.items.tight { font-size: 8.5px; }
+/* 겹친 형광펜(위·아래 반 칸) 글씨 (2026-12-13) */
+.hl.split span, .hl.split span.tight { font-size: 10px; line-height: 12px; gap: 2px; }
+.hl.split span small { font-size: 7.5px; }
+.week .hl.split span, .week .hl.split span.tight { font-size: 8.5px; line-height: 10px; gap: 2px; }
+.week .hl.split span small { font-size: 6.5px; }
 .week .tx { font-size: 12px; bottom: 2px; }
 .week .tx.dense { font-size: 10px; }
 .week .it::before { width: 4px; height: 4px; }
@@ -335,6 +340,39 @@ const addDays = (s, n) => { const x = parseYmd(s); x.setDate(x.getDate() + n); r
 const toMin = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
 const hm = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 const cleanSummary = (s) => (s || "(제목 없음)").split("\n")[0].trim().replace(/^✅\s*/, "");
+// 설명식 캘린더 일정 (2026-12-13 요청): 제목에 "오전9시 … 3시간"처럼 시각·길이를 글로 적어 두면
+// 캘린더에 넣은 시간 대신 그 시각·길이대로 형광펜을 칠한다. 다른 일정과 겹쳐도 그대로 칠함(겹치면 위·아래로 나눔)
+const DESC_DUR = /(\d+(?:\.\d+)?)\s*시간\s*(반)?(?:\s*(\d{1,2})\s*분)?(?:\s*(?:동안|정도|짜리))?|(\d{2,3})\s*분\s*(?:동안|간|짜리)/;
+const DESC_AT = /(~\s*)?(오전|오후|아침|낮|저녁|밤|새벽)?\s*(?<!\d)(\d{1,2})\s*시(?!간)\s*(반|\d{1,2}\s*분)?(\s*까지)?|(~\s*)?(?<!\d)(\d{1,2}):(\d{2})(\s*까지)?/g;
+function descHour(pre, h) {
+  if (/오후|저녁|밤/.test(pre || "") && h < 12) return h + 12;
+  if (!pre || pre === "낮") return h >= 1 && h <= 6 ? h + 12 : h; // "3시"만 쓰면 오후 3시 (새벽 1~6시는 잠자는 시간)
+  return h;
+}
+function descTime(title) {
+  let rest = title, dur = null;
+  const dm = rest.match(DESC_DUR);
+  if (dm) { dur = dm[4] ? Number(dm[4]) : Math.round(parseFloat(dm[1]) * 60) + (dm[2] ? 30 : 0) + Number(dm[3] || 0); rest = rest.replace(dm[0], " "); }
+  const pts = [];
+  rest = rest.replace(DESC_AT, (all, t1, pre, hh, mm, k1, t2, h2, m2, k2) => {
+    if (hh != null) pts.push({ m: descHour(pre, +hh) * 60 + (mm ? (mm === "반" ? 30 : parseInt(mm, 10)) : 0), end: !!(t1 || k1) });
+    else pts.push({ m: +h2 * 60 + +m2, end: !!(t2 || k2) });
+    return " ";
+  });
+  if (!dur && !pts.length) return null;
+  const starts = pts.filter((p) => !p.end), endP = pts.find((p) => p.end) || starts[1];
+  const name = rest.replace(/\s+/g, " ").replace(/^[\s.,·~\-–:]+|[\s.,·~\-–:]+$/g, "").trim() || title;
+  return { s: starts[0] ? starts[0].m : null, e: endP ? endP.m : null, dur, name };
+}
+// 캘린더 일정의 실제 칠할 시간: 설명식 제목이면 그 시각·길이로
+function calSpan(sm, em, title) {
+  const dt = descTime(title);
+  if (!dt) return { sm, em, name: title };
+  const len = em - sm;
+  const s2 = dt.s != null ? dt.s : sm;
+  const e2 = dt.e != null && dt.e > s2 ? dt.e : dt.dur ? s2 + dt.dur : s2 + len;
+  return { sm: s2, em: e2, name: dt.name };
+}
 const isChecked = (e) => /^✅/.test((e.summary || "").trim());
 const taskDate = (t) => (t.dueDate ? t.dueDate.slice(0, 10) : null);
 const taskTime = (t) => (t.dueDate && t.dueDate.length > 10 ? t.dueDate.slice(11, 16) : null);
@@ -411,10 +449,12 @@ function buildDay(d) {
     const sm = s.getHours() * 60 + s.getMinutes();
     let em = ymd(en) === d ? en.getHours() * 60 + en.getMinutes() : 1440 + en.getHours() * 60 + en.getMinutes();
     if (em <= sm) em = sm + 30;
+    const sp = calSpan(sm, em, title); // 설명식 제목이면 그 시각·길이로 (2026-12-13 요청)
     // 캘린더의 시간 있는 일정 = 수업·교육·약속 → 모두 노랑 (2026-11-21 요청)
     // 수업·교육 = 노랑, 공부 = 파랑, 그 밖의 약속 = 주황 (2026-11-27 요청)
-    const kind = isClassTitle(title) ? "class" : isStudyTitle(title) ? "review" : "appt";
-    bars.push({ s: sm, e: em, kind, name: title, done: isChecked(e), cal: true });
+    // 내 시험도 못 바꾸는 일정이라 노랑 (2026-12-13)
+    const kind = isClassTitle(title) || (isDday(title) && /시험|고사|퀴즈/.test(title)) ? "class" : isStudyTitle(title) ? "review" : "appt";
+    bars.push({ s: sp.sm, e: sp.em, kind, name: sp.name, done: isChecked(e), cal: true });
   }
   if (d <= SCHOOL_END) for (const [w, s, e, n] of SCHOOL) {
     if (w !== wd) continue;
@@ -469,6 +509,11 @@ function renderDay(day) {
   col.append(h("div", { class: "dh" + (wd === 0 ? " sun" : "") }, `${dt.getMonth() + 1}.${dt.getDate()} ${WD[wd]}`, d === TODAY() ? h("span", { class: "today" }, "오늘") : null,
     ...ddays.filter((x) => x.d === d).map((x) => h("span", { class: "dmark", title: x.title }, `🎯 ${x.title}`))));
   col.append(h("div", { class: "scale", "aria-hidden": "true" }, h("span"), [10, 20, 30, 40, 50, 60].map((n) => h("span", null, n))));
+  // 겹치는 형광펜은 위·아래로 나눠 칠함 (2026-12-13 요청, "시간이 중복돼도 상관없어")
+  const sorted = [...day.bars].sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
+  const laneEnd = [];
+  for (const b of sorted) { let i = laneEnd.findIndex((x) => x <= b.s); if (i < 0) i = laneEnd.length; laneEnd[i] = b.e; b.lane = i; }
+  for (const b of sorted) b.lanes = Math.max(...sorted.filter((o) => o.s < b.e && o.e > b.s).map((o) => o.lane)) + 1;
   const grid = h("div", { class: "grid" });
   const ROW = mode === "week" ? 26 : 30; // CSS .hr 높이와 같게
   for (let hr = H0; hr < H1; hr++) {
@@ -479,7 +524,8 @@ function renderDay(day) {
       if (e <= s) continue;
       // 형광펜 안 글씨: 시작 자리부터 한 줄로. 칸이 모자라면 같은 형광펜의 다음 줄 칸에 이어서 (2026-11-21 요청)
       const id = `${d}|bar|${bar.s}|${bar.name}`;
-      const el = h("div", { class: `hl ${bar.kind}` + (bar.done ? " done" : "") + (copied[id] ? " copied" : ""), "data-id": id, style: `left:${(s - a) / 60 * 100}%;width:${(e - s) / 60 * 100}%`, title: `${hm(bar.s)}–${hm(bar.e)} ${bar.name}`,
+      const lane = bar.lanes > 1 ? `;top:calc(${bar.lane / bar.lanes * 100}% + 2px);bottom:auto;height:calc(${100 / bar.lanes}% - 3px)` : "";
+      const el = h("div", { class: `hl ${bar.kind}` + (bar.lanes > 1 ? " split" : "") + (bar.done ? " done" : "") + (copied[id] ? " copied" : ""), "data-id": id, style: `left:${(s - a) / 60 * 100}%;width:${(e - s) / 60 * 100}%` + lane, title: `${hm(bar.s)}–${hm(bar.e)} ${bar.name}`,
         onclick: () => { toggleCopied(id, el); document.querySelectorAll(`.hl[data-id="${CSS.escape(id)}"]`).forEach((x) => x.classList.toggle("copied", !!copied[id])); } },
         // 글씨 조각(제목 낱말·시간)은 첫 칸에 다 넣고, fitTexts가 칸 길이에 맞춰 조각째 다음 줄 칸으로 옮긴다
         h("span", { class: bar.items ? "items" : null }, s === bar.s ? [
@@ -728,8 +774,9 @@ function monthItems() {
     if (!kind) continue;
     const done = isChecked(e);
     if (e.start?.dateTime) {
-      const s = new Date(e.start.dateTime), en = e.end?.dateTime ? new Date(e.end.dateTime) : null;
-      put(ymd(s), { title, kind, done, sm: s.getHours() * 60 + s.getMinutes(), time: `${hm(s.getHours() * 60 + s.getMinutes())}` + (en ? `~${hm(en.getHours() * 60 + en.getMinutes())}` : "") });
+      const s = new Date(e.start.dateTime), en = e.end?.dateTime ? new Date(e.end.dateTime) : new Date(s.getTime() + 3600000);
+      const sp = calSpan(s.getHours() * 60 + s.getMinutes(), en.getHours() * 60 + en.getMinutes(), title); // 설명식 제목이면 그 시각·길이로
+      put(ymd(s), { title: sp.name, kind, done, sm: sp.sm, time: `${hm(sp.sm)}~${hm(sp.em)}` });
     } else if (e.start?.date) {
       // 종일 일정: 여러 날이면 그 날마다 (끝 날짜는 빼고)
       const s0 = e.start.date.slice(0, 10), e0 = (e.end?.date || addDays(s0, 1)).slice(0, 10);
@@ -808,7 +855,7 @@ async function load() {
   if (dc.status === "fulfilled") for (const e of dc.value.payload?.events || []) {
     const t = cleanSummary(e.summary);
     if (e.status === "cancelled" || isChecked(e) || !isDday(t)) continue;
-    dd.push({ d: e.start?.dateTime ? ymd(new Date(e.start.dateTime)) : e.start?.date?.slice(0, 10), title: t });
+    dd.push({ d: e.start?.dateTime ? ymd(new Date(e.start.dateTime)) : e.start?.date?.slice(0, 10), title: descTime(t)?.name || t });
   }
   if (dt.status === "fulfilled") for (const t of dt.value.payload?.tasks || []) {
     const td = taskDate(t);
