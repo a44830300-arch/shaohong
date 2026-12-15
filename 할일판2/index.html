@@ -110,13 +110,13 @@ h1 small { font-family: var(--body); font-size: 12px; font-weight: 400; color: v
 .rbrk b { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-family: var(--hand); font-size: 15px; font-weight: 700; white-space: nowrap; }
 /* □ 밑에 [ 로 묶은 작은 목록 (가방, 도시락 등) */
 .sub { margin: 2px 0 2px 6px; padding-left: 10px; border-left: 2px solid var(--red); font-size: 16px; line-height: 1.25; }
-.dday { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: stretch; }
-.dday .dl { flex: 0 0 100%; font-family: var(--hand); font-size: 30px; font-weight: 700; line-height: 1; color: var(--red); }
-.dchip { display: grid; align-content: start; gap: 4px; min-width: 150px; max-width: 100%; box-sizing: border-box; border: 2.5px solid var(--red); border-radius: 14px; padding: 10px 18px 12px; font-size: 20px; font-weight: 700; line-height: 1.25; background: var(--chip); word-break: keep-all; overflow-wrap: anywhere; }
-.dchip b { font-family: var(--body); font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; white-space: nowrap; color: var(--red); }
+.dday { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.dday .dl { font-family: var(--hand); font-size: 22px; font-weight: 700; line-height: 1; color: var(--red); margin-right: 2px; }
+.dchip { display: inline-flex; align-items: baseline; gap: 8px; max-width: 100%; box-sizing: border-box; border: 2px solid var(--red); border-radius: 10px; padding: 4px 12px 5px; font-size: 16px; font-weight: 600; line-height: 1.25; background: var(--chip); word-break: keep-all; overflow-wrap: anywhere; }
+.dchip b { font-family: var(--body); font-size: 23px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; color: var(--red); }
 .dchip.soon { background: var(--red); color: var(--paper); } .dchip.soon b { color: var(--paper); }
-.dchip small { color: var(--muted); font-size: 16px; font-weight: 600; } .dchip.soon small { color: var(--paper); }
-@media (max-width: 640px) { .dday { gap: 8px; } .dday .dl { font-size: 26px; } .dchip { flex: 1 1 calc(50% - 4px); min-width: 0; padding: 9px 12px 10px; font-size: 17px; } .dchip b { font-size: 38px; } .dchip small { font-size: 14px; } }
+.dchip small { color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; } .dchip.soon small { color: var(--paper); }
+@media (max-width: 640px) { .dday { gap: 6px; } .dchip { padding: 3px 10px 4px; font-size: 15px; } .dchip b { font-size: 20px; } .dchip small { font-size: 12px; } }
 .dh .dmark { font-family: var(--body); font-size: 11px; font-weight: 700; color: var(--paper); background: var(--red); border-radius: 4px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .week .dh .dmark { font-size: 9.5px; padding: 0 4px; }
 .nowl { position: absolute; left: 46px; right: 0; height: 0; border-top: 2px dashed var(--red); z-index: 4; pointer-events: none; opacity: .7; }
